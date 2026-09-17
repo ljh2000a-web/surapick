@@ -53,7 +53,7 @@ components/
   ui/                   버튼·카드·인풋
 lib/
   saju/engine.ts        만세력 계산 · 오행 점수 · 오늘 일진 · 시드
-  saju/foods.ts         음식 146종 (오행 × 날씨 태그) — 음식 추가는 여기
+  saju/foods.ts         음식 145종 (오행 × 날씨 태그) — 음식 추가는 여기
   saju/comments.ts      궁녀 해설 템플릿 — 문구 수정은 여기
   saju/recommend.ts     후보 3개 선택
   deeplinks.ts          카카오맵·네이버지도·배민·쿠팡이츠 호출
