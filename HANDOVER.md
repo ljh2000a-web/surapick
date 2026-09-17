@@ -1,0 +1,100 @@
+# 수라픽(Sura-Pick) 인도 문서
+
+MVP 1단계 인도 범위와 실행·배포·이관 방법을 정리한 문서입니다. 기능 정의와 로드맵은 별지 「수라픽 MVP 기획서」, 금액은 「견적서」를 보세요.
+
+## 1. 인도물
+
+| 항목 | 내용 |
+|---|---|
+| 소스 코드 | 이 저장소 전체 (커밋 이력 포함) |
+| 웹앱 | Vercel 배포본 — 인도 후 3개월 Academia 계정에서 호스팅 |
+| 문서 | `수라픽_MVP_기획서.pdf` · `수라픽_견적서.pdf` · 이 문서 |
+| 지원 | 인도 후 2주 오류 수정 · 수정 1회 · 팀 계정 이관 |
+
+## 2. 실행
+
+```bash
+pnpm install          # 처음 한 번 (npm install 도 됨)
+pnpm dev              # http://localhost:3000
+pnpm build && pnpm start   # 프로덕션 빌드 확인
+```
+
+Node 20 이상. 패키지 매니저는 pnpm 기준이지만 npm으로도 동작합니다.
+
+## 3. 환경변수
+
+`.env.local` 파일을 만들고 아래를 넣습니다. **없어도 앱은 동작**하고, 주변 식당 목록·지도만 빠지고 앱 호출 버튼은 그대로 나옵니다.
+
+```
+KAKAO_REST_API_KEY=여기에_REST_API_키
+```
+
+### 카카오 REST API 키 발급 (5분)
+
+1. https://developers.kakao.com 로그인 → 상단 「내 애플리케이션」
+2. 「애플리케이션 추가하기」 → 앱 이름 `수라픽`, 회사명(팀명) 입력 → 저장
+3. 만든 앱 클릭 → 「앱 키」 → **REST API 키** 복사
+4. Vercel 프로젝트 → Settings → Environment Variables → `KAKAO_REST_API_KEY` 등록 → 재배포
+
+식당 검색(로컬 API)은 REST 키만 있으면 되고 플랫폼(도메인) 등록은 필요 없습니다. 무료 한도는 일 100,000건입니다.
+
+## 4. 폴더 구조
+
+```
+app/
+  page.tsx              홈 → 입력 → 로딩 → 결과 (한 파일, 화면 단위 컴포넌트)
+  result/               공유 링크로 열리는 결과 페이지 (+ OG 메타)
+  api/saju/route.ts     사주 계산 + 추천 API (POST)
+  api/places/route.ts   주변 식당 검색 API (GET, 카카오 로컬)
+  api/og/route.tsx      공유용 OG 이미지 생성
+components/
+  NearbyPlaces.tsx      주변 식당 목록 + 앱 호출 버튼
+  PlacesMap.tsx         지도 (Leaflet + OpenStreetMap)
+  ui/                   버튼·카드·인풋
+lib/
+  saju/engine.ts        만세력 계산 · 오행 점수 · 오늘 일진 · 시드
+  saju/foods.ts         음식 146종 (오행 × 날씨 태그) — 음식 추가는 여기
+  saju/comments.ts      궁녀 해설 템플릿 — 문구 수정은 여기
+  saju/recommend.ts     후보 3개 선택
+  deeplinks.ts          카카오맵·네이버지도·배민·쿠팡이츠 호출
+public/images/          캐릭터 · 음식 이미지 · 배경 패턴
+```
+
+### 자주 손댈 곳
+
+- **음식 추가·수정**: `lib/saju/foods.ts` 의 해당 오행 배열에 `{ name, image, weatherBonus }` 추가, 이미지는 `public/images/food/` 에 넣기
+- **해설 문구**: `lib/saju/comments.ts` 의 `templates` — 오행별 2개씩, `${c.foodName}` 같은 자리표시자 유지
+- **오행 점수 가중치**: `lib/saju/engine.ts` 의 `scoreFromEightChar` (천간 1.0 / 지지 1.0 / 지장간 0.3 / 일간 +0.5), 오늘 일진 가산 0.7
+- **검색 반경·개수**: `app/api/places/route.ts` 의 `RADIUS_M`, `SIZE`
+
+## 5. 사주 계산 기준
+
+- 만세력 라이브러리 `lunar-javascript` 사용. 연주는 입춘, 월주는 절기(節) 기준.
+- 23시 출생은 야자시(夜子時)로 처리: 일주는 그날 그대로, 시주만 다음 날 천간 기준.
+- 시 모름은 시주 없이 6자로 계산.
+- 음력 입력은 윤달 포함 양력으로 변환 후 계산.
+- 검증: 1996-03-15 08시 → 丙子 辛卯 辛亥 壬辰, 2000-01-01 12시 → 己卯 丙子 戊午 戊午 (독립 만세력 2종과 일치)
+
+## 6. 배포·이관
+
+현재 Academia 계정의 Vercel에 배포되어 있습니다. 팀 계정으로 옮길 때:
+
+1. 팀 GitHub 계정에 빈 저장소 생성 → 이 저장소를 push (이력 포함)
+2. 팀 Vercel 계정에서 「Add New Project」 → GitHub 저장소 선택 → Framework: Next.js (자동 감지)
+3. Environment Variables 에 `KAKAO_REST_API_KEY` 등록 → Deploy
+4. 도메인이 있으면 Vercel → Domains 에서 연결
+
+이관 작업은 지원 범위에 포함되어 있으니 요청하시면 같이 진행합니다.
+
+## 7. 버전
+
+`package.json` 의 `version` 이 유일한 버전 출처이며 화면 하단에 표시됩니다. 수정 배포 때마다 올려 주세요.
+
+| 버전 | 일자 | 내용 |
+|---|---|---|
+| 1.0.0 | 2026-09 | v0 프로토타입 (수령본) |
+| 1.1.0 | 2026-09-17 | 만세력 엔진 교체 · 음력/윤달 · 결정적 추천 후보 3 · 사주 풀이 · 주변 식당·지도·앱 호출 · 입력 검증 |
+
+## 8. 문의
+
+Academia — 크몽 메시지로 문의 주세요.
