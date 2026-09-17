@@ -884,10 +884,16 @@ export default function SuraPick() {
   const [loadingStage, setLoadingStage] = useState(0);
   const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(null);
   const [locationPermission, setLocationPermission] = useState<"pending" | "granted" | "denied">("pending");
-  const [voiceOn, setVoiceOn] = useState(true);
+  // 기본 끔 — 팀이 직접 녹음한 나인 목소리가 들어오면 켬으로 바꾼다 (VOICE_DEFAULT_ON)
+  const VOICE_DEFAULT_ON = false;
+  const [voiceOn, setVoiceOn] = useState(VOICE_DEFAULT_ON);
 
   React.useEffect(() => {
-    try { if (localStorage.getItem("surapick.voice") === "off") setVoiceOn(false); } catch { /* 저장소 차단 시 기본값 */ }
+    try {
+      const saved = localStorage.getItem("surapick.voice");
+      if (saved === "on") setVoiceOn(true);
+      else if (saved === "off") setVoiceOn(false);
+    } catch { /* 저장소 차단 시 기본값 */ }
   }, []);
   const toggleVoice = () => {
     setVoiceOn((v) => { try { localStorage.setItem("surapick.voice", v ? "off" : "on"); } catch { /* 무시 */ } return !v; });
