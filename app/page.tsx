@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import html2canvas from "html2canvas";
+import NearbyPlaces from "@/components/NearbyPlaces";
+
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "dev";
 
 // 날씨 타입
 type WeatherType = "sunny" | "cloudy" | "rainy" | "hot" | "cold";
@@ -107,6 +110,8 @@ function HomeScreen({ onStart }: { onStart: () => void }) {
 interface UserData {
   name: string;
   gender: "male" | "female";
+  calendar: "solar" | "lunar";
+  leapMonth: boolean;
   year: number;
   month: number;
   day: number;
@@ -127,6 +132,8 @@ function InputScreen({
   const [day, setDay] = useState("");
   const [hour, setHour] = useState("");
   const [unknownHour, setUnknownHour] = useState(false);
+  const [calendar, setCalendar] = useState<"solar" | "lunar">("solar");
+  const [leapMonth, setLeapMonth] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -173,7 +180,7 @@ function InputScreen({
     }
 
     setError("");
-    onSubmit({ name: name.trim(), gender, year: y, month: m, day: d, hour: h });
+    onSubmit({ name: name.trim(), gender, calendar, leapMonth: calendar === "lunar" && leapMonth, year: y, month: m, day: d, hour: h });
   };
 
   return (
@@ -246,11 +253,40 @@ function InputScreen({
               </div>
             </div>
 
+            {/* 양력/음력 */}
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1.5">
+                생년월일 기준
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {(["solar", "lunar"] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => { setCalendar(c); if (c === "solar") setLeapMonth(false); }}
+                    className={`h-11 rounded-lg border-2 font-medium transition-all ${
+                      calendar === c
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background hover:bg-muted"
+                    }`}
+                  >
+                    {c === "solar" ? "양력" : "음력"}
+                  </button>
+                ))}
+              </div>
+              {calendar === "lunar" && (
+                <label className="flex items-center gap-2 mt-2 text-sm text-muted-foreground select-none">
+                  <input type="checkbox" checked={leapMonth} onChange={(e) => setLeapMonth(e.target.checked)} className="accent-primary w-4 h-4" />
+                  윤달에 태어났나이다
+                </label>
+              )}
+            </div>
+
             {/* 생년월일 입력 */}
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
-                  출생년도 (양력)
+                  출생년도 ({calendar === "solar" ? "양력" : "음력"})
                 </label>
                 <Input
                   type="number"
@@ -471,6 +507,11 @@ function WeatherIcon({ type }: { type: WeatherType }) {
   return <span>{icons[type]}</span>;
 }
 
+type OhangKey = "WOOD" | "FIRE" | "EARTH" | "METAL" | "WATER";
+const OHANG_ORDER: OhangKey[] = ["WOOD", "FIRE", "EARTH", "METAL", "WATER"];
+const OHANG_LABEL: Record<OhangKey, string> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
+const OHANG_BAR: Record<OhangKey, string> = { WOOD: "bg-emerald-600", FIRE: "bg-red-600", EARTH: "bg-amber-600", METAL: "bg-slate-500", WATER: "bg-blue-600" };
+
 interface SajuResult {
   name: string;
   gender: string;
@@ -479,7 +520,20 @@ interface SajuResult {
     monthPillar: string;
     dayPillar: string;
     hourPillar: string | null;
+    hanja: { year: string; month: string; day: string; hour: string | null };
+    solarDate: string;
+    lunarDate: string;
+    dayMaster: { hangul: string; hanja: string; ohang: OhangKey; ohangName: string };
   };
+  ohang: {
+    scores: Record<OhangKey, number>;
+    todayScores: Record<OhangKey, number>;
+    dominant: OhangKey;
+    dominantName: string;
+    lacking: OhangKey;
+    lackingName: string;
+  };
+  today: { solar: string; dayPillar: string; jieQi: string };
   dominantOhang: string;
   ohangName: string;
   ohangEmoji: string;
@@ -487,6 +541,7 @@ interface SajuResult {
     name: string;
     image: string;
   };
+  candidates: { name: string; image: string; ohang: OhangKey }[];
   weather: {
     type: WeatherType;
     temp: number;
@@ -498,10 +553,18 @@ interface SajuResult {
 function ResultScreen({
   result,
   onRestart,
+  location,
+  onRequestLocation,
 }: {
   result: SajuResult;
   onRestart: () => void;
+  location: { lat: number; lon: number } | null;
+  onRequestLocation: () => void;
 }) {
+  const [pick, setPick] = useState(0);
+  const [showSaju, setShowSaju] = useState(false);
+  const candidates = result.candidates?.length ? result.candidates : [result.selectedFood];
+  const food = candidates[pick % candidates.length];
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -517,14 +580,14 @@ function ResultScreen({
     const baseUrl = window.location.origin;
     const params = new URLSearchParams({
       n: result.name,
-      f: result.selectedFood.name,
+      f: food.name,
       o: result.dominantOhang,
     });
     return `${baseUrl}/result?${params.toString()}`;
   };
 
   const shareUrl = generateShareUrl();
-  const shareText = `${result.name}님의 오늘 점심은 "${result.selectedFood.name}"! ${result.ohangEmoji} ${result.ohangName}의 기운으로 점지받은 수라입니다.`;
+  const shareText = `${result.name}님의 오늘 점심은 "${food.name}"! ${result.ohangEmoji} ${result.ohangName}의 기운을 채워줄 수라입니다.`;
 
   const handleCopyLink = async () => {
     try {
@@ -613,8 +676,8 @@ function ResultScreen({
         <div className="absolute top-0 left-0 right-0 h-[38%]">
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent z-[1]" />
           <img
-            src={result.selectedFood.image}
-            alt={result.selectedFood.name}
+            src={food.image}
+            alt={food.name}
             className="w-full h-full object-cover"
           />
         </div>
@@ -626,12 +689,12 @@ function ResultScreen({
             <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-1 mb-2">
               <span className="text-lg">{result.ohangEmoji}</span>
               <span className="text-white font-semibold text-sm">
-                {result.ohangName}
+                {result.ohangName} 채우기
               </span>
             </div>
 
             <h2 className="text-white text-3xl font-bold mb-1 drop-shadow-lg text-balance">
-              {result.selectedFood.name}
+              {food.name}
             </h2>
 
             <p className="text-white/80 text-sm mb-2">
@@ -651,7 +714,7 @@ function ResultScreen({
             </div>
             <div className="flex-1 min-w-0 bg-white/95 backdrop-blur rounded-2xl rounded-bl-none p-2.5 sm:p-3 shadow-lg max-h-32 sm:max-h-40 overflow-y-auto">
               <p className="text-foreground text-xs sm:text-sm leading-relaxed font-medium text-left">
-                {result.memeComment}
+                {pick === 0 ? result.memeComment : result.memeComment.split(result.selectedFood.name).join(food.name)}
               </p>
             </div>
           </div>
@@ -669,6 +732,69 @@ function ResultScreen({
           </span>
         </div>
       </div>
+
+      {/* 다른 후보 */}
+      {candidates.length > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {result.ohangName} 기운을 채우는 수라 {pick + 1}/{candidates.length}
+          </p>
+          <Button variant="outline" size="sm" className="h-9 rounded-lg border-2" onClick={() => setPick((pick + 1) % candidates.length)}>
+            다른 수라 보기 →
+          </Button>
+        </div>
+      )}
+
+      {/* 사주 풀이 */}
+      <div className="mt-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
+        <button type="button" onClick={() => setShowSaju(!showSaju)} className="w-full flex items-center justify-between">
+          <span className="font-bold text-foreground">나리의 사주 풀이</span>
+          <span className="text-xs text-muted-foreground">{showSaju ? "접기 ▲" : "펼치기 ▼"}</span>
+        </button>
+        {showSaju && result.ohang && (
+          <div className="mt-3 space-y-3 animate-in fade-in duration-200">
+            <div className="grid grid-cols-4 gap-1.5 text-center">
+              {([
+                ["시주", result.saju.hourPillar, result.saju.hanja.hour],
+                ["일주", result.saju.dayPillar, result.saju.hanja.day],
+                ["월주", result.saju.monthPillar, result.saju.hanja.month],
+                ["년주", result.saju.yearPillar, result.saju.hanja.year],
+              ] as [string, string | null, string | null][]).map(([label, ko, hj]) => (
+                <div key={label} className="rounded-lg bg-secondary py-2">
+                  <p className="text-[10px] text-muted-foreground">{label}</p>
+                  <p className="text-lg font-bold leading-tight">{hj ?? "—"}</p>
+                  <p className="text-[11px] text-muted-foreground">{ko ?? "모름"}</p>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground text-center">
+              양력 {result.saju.solarDate} · 음력 {result.saju.lunarDate} · 일간 {result.saju.dayMaster.hangul}({result.saju.dayMaster.hanja}) {result.saju.dayMaster.ohangName}
+            </p>
+            <div className="space-y-1.5">
+              {OHANG_ORDER.map((k) => {
+                const v = result.ohang.todayScores[k] ?? 0;
+                const max = Math.max(1, ...OHANG_ORDER.map((x) => result.ohang.todayScores[x] ?? 0));
+                return (
+                  <div key={k} className="flex items-center gap-2 text-xs">
+                    <span className={`w-5 font-bold ${k === result.ohang.lacking ? "text-primary" : "text-foreground"}`}>{OHANG_LABEL[k]}</span>
+                    <div className="flex-1 h-2.5 rounded-full bg-muted overflow-hidden">
+                      <div className={`h-full ${OHANG_BAR[k]} rounded-full`} style={{ width: `${Math.max(4, (v / max) * 100)}%` }} />
+                    </div>
+                    <span className="w-7 text-right text-muted-foreground tabular-nums">{v.toFixed(1)}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              타고난 기운 중 가장 강한 것은 <b className="text-foreground">{result.ohang.dominantName}</b>. 오늘 일진 {result.today.dayPillar}({result.today.jieQi} 절기)까지 더해 보니
+              <b className="text-primary"> {result.ohang.lackingName}</b>의 기운이 가장 모자라, 이를 채우는 음식을 올렸사옵니다.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* 주변 식당 + 앱 호출 */}
+      <NearbyPlaces food={food.name} location={location} onRequestLocation={onRequestLocation} />
 
       {/* 공유하기 버튼 */}
       <div className="mt-4 space-y-2">
@@ -881,26 +1007,23 @@ export default function SuraPick() {
     }
   };
 
-  // 홈 화면에서 위치 권한 요청 처리
+  // 위치 권한 요청 (홈 진입 시 1회 + 결과 화면에서 재요청 가능)
+  const requestLocation = (onDone?: () => void) => {
+    if (!("geolocation" in navigator)) { setLocationPermission("denied"); onDone?.(); return; }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({ lat: position.coords.latitude, lon: position.coords.longitude });
+        setLocationPermission("granted");
+        onDone?.();
+      },
+      () => { setLocationPermission("denied"); onDone?.(); },
+      { timeout: 8000, maximumAge: 60000 }
+    );
+  };
+
   const handleStart = () => {
-    if (locationPermission === "pending" && "geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setUserLocation({
-            lat: position.coords.latitude,
-            lon: position.coords.longitude,
-          });
-          setLocationPermission("granted");
-          setStep("input");
-        },
-        () => {
-          setLocationPermission("denied");
-          setStep("input");
-        }
-      );
-    } else {
-      setStep("input");
-    }
+    if (locationPermission === "pending") requestLocation(() => setStep("input"));
+    else setStep("input");
   };
 
   return (
@@ -924,11 +1047,12 @@ export default function SuraPick() {
         )}
         {step === "loading" && <LoadingScreen name={userName || "나리"} stage={loadingStage} />}
         {step === "result" && result && (
-          <ResultScreen result={result} onRestart={() => setStep("home")} />
+          <ResultScreen result={result} onRestart={() => setStep("home")} location={userLocation} onRequestLocation={() => requestLocation()} />
         )}
         {step === "error" && (
           <ErrorScreen message={errorMessage} onRetry={() => setStep("input")} />
         )}
+        <p className="text-center text-[10px] text-muted-foreground/50 mt-6">수라 PICK v{APP_VERSION}</p>
       </div>
     </main>
   );

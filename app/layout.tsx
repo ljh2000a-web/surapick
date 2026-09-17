@@ -9,7 +9,7 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: '수라 PICK | 사주로 알아보는 오늘의 수라',
   description: '궁녀가 사주팔자로 점지해드리는 오늘의 점심 메뉴',
-  generator: 'v0.app',
+  generator: 'Academia',
   icons: {
     icon: [
       {

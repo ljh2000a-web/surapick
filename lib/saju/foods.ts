@@ -1,0 +1,186 @@
+// 오행별 음식 데이터 — 프로토타입 원본 그대로 이관 (이미지 /public/images/food/*.png)
+import type { Ohang } from "./engine";
+
+export type WeatherType = "sunny" | "cloudy" | "rainy" | "hot" | "cold";
+
+export interface FoodItem {
+  name: string;
+  image: string;
+  weatherBonus: WeatherType[];
+}
+
+export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
+  WOOD: [
+    { name: "비빔밥", image: "/images/food/bibimbap.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "샐러드", image: "/images/food/salad.png", weatherBonus: ["hot", "sunny"] },
+    { name: "청국장", image: "/images/food/cheonggukjang.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "보쌈", image: "/images/food/bossam.png", weatherBonus: ["cold", "cloudy", "rainy"] },
+    { name: "콩나물국밥", image: "/images/food/kongnamulgukbap.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "나물밥", image: "/images/food/namulbap.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "쌈밥", image: "/images/food/ssambap.png", weatherBonus: ["hot", "sunny"] },
+    { name: "잡채", image: "/images/food/japchae.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "두부조림", image: "/images/food/dubujorim.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "육개장", image: "/images/food/yukgaejang.png", weatherBonus: ["cold", "rainy"] },
+    { name: "파전", image: "/images/food/pajeon.png", weatherBonus: ["rainy", "cloudy"] },
+    { name: "도토리묵", image: "/images/food/dotorimuk.png", weatherBonus: ["hot", "sunny"] },
+    { name: "시금치나물", image: "/images/food/sigeumchi.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "잡곡밥", image: "/images/food/japgokbap.png", weatherBonus: ["sunny", "cloudy", "cold"] },
+    { name: "콩밥", image: "/images/food/kongbap.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "미역국", image: "/images/food/miyeokguk.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "우거지국", image: "/images/food/ugeojiguk.png", weatherBonus: ["cold", "rainy"] },
+    { name: "백반", image: "/images/food/baekban.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "솥밥", image: "/images/food/sotbap.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "찹쌀밥", image: "/images/food/chapssal.png", weatherBonus: ["cold", "cloudy"] },
+    // 양식
+    { name: "시저샐러드", image: "/images/food/caesarsalad.png", weatherBonus: ["hot", "sunny"] },
+    { name: "크림스튜", image: "/images/food/creamstew.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "리조또", image: "/images/food/risotto.png", weatherBonus: ["cold", "cloudy"] },
+    // 일식
+    { name: "소바", image: "/images/food/soba.png", weatherBonus: ["hot", "sunny"] },
+    { name: "오니기리", image: "/images/food/onigiri.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "정식", image: "/images/food/teishoku.png", weatherBonus: ["sunny", "cloudy"] },
+    // 중식
+    { name: "딤섬", image: "/images/food/dimsum.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "샤오롱바오", image: "/images/food/xiaolongbao.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "죽", image: "/images/food/congee.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+  ],
+  FIRE: [
+    { name: "마라탕", image: "/images/food/maratang.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "불고기", image: "/images/food/bulgogi.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "김치찌개", image: "/images/food/kimchijjigae.png", weatherBonus: ["cold", "rainy"] },
+    { name: "제육볶음", image: "/images/food/jeyukbokkeum.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "순두부찌개", image: "/images/food/sundubujjigae.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "떡볶이", image: "/images/food/tteokbokki.png", weatherBonus: ["rainy", "cloudy"] },
+    { name: "라면", image: "/images/food/ramyeon.png", weatherBonus: ["cold", "rainy"] },
+    { name: "부대찌개", image: "/images/food/budaejjigae.png", weatherBonus: ["cold", "rainy"] },
+    { name: "닭갈비", image: "/images/food/dakgalbi.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "닭도리탕", image: "/images/food/dakdoritang.png", weatherBonus: ["cold", "rainy"] },
+    { name: "감자탕", image: "/images/food/gamjatang.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "짬뽕", image: "/images/food/jjamppong.png", weatherBonus: ["cold", "rainy"] },
+    { name: "오징어볶음", image: "/images/food/ojingeobokkeum.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "낙지볶음", image: "/images/food/nakjibokkeum.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "곱창", image: "/images/food/gopchang.png", weatherBonus: ["cold", "rainy"] },
+    { name: "아귀찜", image: "/images/food/agujjim.png", weatherBonus: ["cold", "rainy"] },
+    { name: "해장국", image: "/images/food/haejangguk.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "김치전", image: "/images/food/kimchijeon.png", weatherBonus: ["rainy", "cloudy"] },
+    { name: "빈대떡", image: "/images/food/bindaetteok.png", weatherBonus: ["rainy", "cloudy"] },
+    { name: "양념게장", image: "/images/food/yangnyeomgejang.png", weatherBonus: ["hot", "sunny"] },
+    // 양식
+    { name: "스테이크", image: "/images/food/steak.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "라자냐", image: "/images/food/lasagna.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "토마토파스타", image: "/images/food/pasta.png", weatherBonus: ["sunny", "cloudy"] },
+    // 일식
+    { name: "라멘", image: "/images/food/ramen.png", weatherBonus: ["cold", "rainy"] },
+    { name: "카레라이스", image: "/images/food/curry.png", weatherBonus: ["sunny", "cloudy", "rainy"] },
+    { name: "오코노미야키", image: "/images/food/okonomiyaki.png", weatherBonus: ["sunny", "cloudy"] },
+    // 중식
+    { name: "마파두부", image: "/images/food/mapo.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "깐풍기", image: "/images/food/kkanpunggi.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "훠궈", image: "/images/food/hotpot.png", weatherBonus: ["cold", "rainy"] },
+  ],
+  EARTH: [
+    { name: "된장찌개", image: "/images/food/doenjangjjigae.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "소고기덮밥", image: "/images/food/beefbowl.png", weatherBonus: ["hot", "sunny"] },
+    { name: "김치볶음밥", image: "/images/food/kimchibokkeumbap.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "설렁탕", image: "/images/food/seolleongtang.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "수제비", image: "/images/food/sujebi.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "김밥", image: "/images/food/gimbap.png", weatherBonus: ["sunny", "cloudy", "hot"] },
+    { name: "떡국", image: "/images/food/tteokguk.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "만두국", image: "/images/food/manduguk.png", weatherBonus: ["cold", "rainy"] },
+    { name: "삼계탕", image: "/images/food/samgyetang.png", weatherBonus: ["hot", "sunny"] },
+    { name: "짜장면", image: "/images/food/jjajangmyeon.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "탕수육", image: "/images/food/tangsuyuk.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "돼지국밥", image: "/images/food/dwaejigukbap.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "순대국밥", image: "/images/food/sundaegukbap.png", weatherBonus: ["cold", "rainy"] },
+    { name: "갈비찜", image: "/images/food/galbijjim.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "전복죽", image: "/images/food/jeonbokjuk.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "호박죽", image: "/images/food/hobakjuk.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "팥죽", image: "/images/food/patjuk.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "누룽지", image: "/images/food/nurungji.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "추어탕", image: "/images/food/chuotang.png", weatherBonus: ["cold", "rainy"] },
+    { name: "오리탕", image: "/images/food/oritang.png", weatherBonus: ["hot", "sunny"] },
+    // 양식
+    { name: "햄버거", image: "/images/food/hamburger.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "필라프", image: "/images/food/pilaf.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "오므라이스", image: "/images/food/omurice.png", weatherBonus: ["sunny", "cloudy"] },
+    // 일식
+    { name: "규동", image: "/images/food/gyudon.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "카츠동", image: "/images/food/katsudon.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "오야코동", image: "/images/food/oyakodon.png", weatherBonus: ["sunny", "cloudy"] },
+    // 중식
+    { name: "볶음밥", image: "/images/food/chahan.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "양저우볶음밥", image: "/images/food/yangzhou.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "만두", image: "/images/food/jiaozi.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+  ],
+  METAL: [
+    { name: "돈까스", image: "/images/food/donkatsu.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "삼겹살", image: "/images/food/samgyeopsal.png", weatherBonus: ["cold", "rainy"] },
+    { name: "생선구이", image: "/images/food/grilledfish.png", weatherBonus: ["hot", "sunny"] },
+    { name: "치킨", image: "/images/food/chicken.png", weatherBonus: ["sunny", "cloudy", "rainy"] },
+    { name: "갈비", image: "/images/food/galbi.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "양념치킨", image: "/images/food/yangnyeomchicken.png", weatherBonus: ["sunny", "cloudy", "rainy"] },
+    { name: "후라이드치킨", image: "/images/food/friedchicken.png", weatherBonus: ["sunny", "cloudy", "rainy"] },
+    { name: "닭강정", image: "/images/food/dakgangjeong.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "족발", image: "/images/food/jokbal.png", weatherBonus: ["cold", "cloudy", "rainy"] },
+    { name: "순대", image: "/images/food/sundae.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "찜닭", image: "/images/food/jjimdak.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "떡갈비", image: "/images/food/tteokgalbi.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "생선조림", image: "/images/food/saengseon.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "볶음김밥", image: "/images/food/boeumgimbap.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "닭꼬치", image: "/images/food/dakkochi.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "막창", image: "/images/food/makchang.png", weatherBonus: ["cold", "rainy"] },
+    { name: "황태구이", image: "/images/food/hwangtae.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "튀김", image: "/images/food/twikim.png", weatherBonus: ["rainy", "cloudy"] },
+    { name: "모듬전", image: "/images/food/modeumjeon.png", weatherBonus: ["rainy", "cloudy"] },
+    { name: "장어구이", image: "/images/food/jangeo.png", weatherBonus: ["hot", "sunny"] },
+    // 양식
+    { name: "피자", image: "/images/food/pizza.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "피쉬앤칩스", image: "/images/food/fishchips.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "그릴치킨", image: "/images/food/grilledchicken.png", weatherBonus: ["sunny", "cloudy", "hot"] },
+    // 일식
+    { name: "텐푸라", image: "/images/food/tempura.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "야키토리", image: "/images/food/yakitori.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "타코야키", image: "/images/food/takoyaki.png", weatherBonus: ["sunny", "cloudy"] },
+    // 중식
+    { name: "꿔바로우", image: "/images/food/ganpung.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "북경오리", image: "/images/food/peking.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "차슈", image: "/images/food/charsiu.png", weatherBonus: ["sunny", "cloudy"] },
+  ],
+  WATER: [
+    { name: "냉면", image: "/images/food/naengmyeon.png", weatherBonus: ["hot", "sunny"] },
+    { name: "칼국수", image: "/images/food/kalguksu.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "해물탕", image: "/images/food/haemultang.png", weatherBonus: ["cold", "rainy"] },
+    { name: "초밥", image: "/images/food/sushi.png", weatherBonus: ["hot", "sunny", "cloudy"] },
+    { name: "회덮밥", image: "/images/food/hoedeopbap.png", weatherBonus: ["hot", "sunny"] },
+    { name: "막국수", image: "/images/food/makguksu.png", weatherBonus: ["hot", "sunny"] },
+    { name: "빙수", image: "/images/food/bingsu.png", weatherBonus: ["hot", "sunny"] },
+    { name: "콩국수", image: "/images/food/kongguksu.png", weatherBonus: ["hot", "sunny"] },
+    { name: "밀면", image: "/images/food/milmyeon.png", weatherBonus: ["hot", "sunny"] },
+    { name: "비빔냉면", image: "/images/food/bibimnaengmyeon.png", weatherBonus: ["hot", "sunny"] },
+    { name: "계란찜", image: "/images/food/gyeranjjim.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "해물파전", image: "/images/food/haemulpajeon.png", weatherBonus: ["rainy", "cloudy"] },
+    { name: "꽃게탕", image: "/images/food/kkotgetang.png", weatherBonus: ["cold", "rainy"] },
+    { name: "조개탕", image: "/images/food/jogaetang.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "골뱅이무침", image: "/images/food/golbaengi.png", weatherBonus: ["hot", "sunny"] },
+    { name: "꼬막", image: "/images/food/kkomak.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "산낙지", image: "/images/food/sannakji.png", weatherBonus: ["hot", "sunny"] },
+    { name: "간장게장", image: "/images/food/rawcrab.png", weatherBonus: ["hot", "sunny"] },
+    { name: "어묵탕", image: "/images/food/eomuk.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "굴보쌈", image: "/images/food/bossamseat.png", weatherBonus: ["cold", "cloudy"] },
+    // 양식
+    { name: "크림파스타", image: "/images/food/creamspag.png", weatherBonus: ["cold", "cloudy"] },
+    { name: "클럽샌드위치", image: "/images/food/clubsandwich.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "연어포케", image: "/images/food/salmonbowl.png", weatherBonus: ["hot", "sunny"] },
+    // 일식
+    { name: "사시미", image: "/images/food/sashimi.png", weatherBonus: ["hot", "sunny"] },
+    { name: "우동", image: "/images/food/udon.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "야키소바", image: "/images/food/yakisoba.png", weatherBonus: ["sunny", "cloudy"] },
+    // 중식
+    { name: "완탕면", image: "/images/food/wonton.png", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "궁보계정", image: "/images/food/kungpao.png", weatherBonus: ["sunny", "cloudy"] },
+    { name: "유산슬", image: "/images/food/yusanseul.png", weatherBonus: ["sunny", "cloudy"] },
+  ],
+};
+
+export const ALL_FOODS: FoodItem[] = Object.values(FOOD_DATA).flat();
+export const FOOD_IMAGE_BY_NAME: Record<string, string> = Object.fromEntries(ALL_FOODS.map((f) => [f.name, f.image]));
