@@ -46,7 +46,7 @@ export default function NearbyPlaces({ food, location, onRequestLocation }: { fo
       <div className="flex items-baseline justify-between">
         <h3 className="font-bold text-foreground">주변 {food} 집</h3>
         {location && state === "ready" && configured && (
-          <span className="text-xs text-muted-foreground">반경 2km · 가까운 순</span>
+          <span className="text-xs text-muted-foreground">반경 2km · 그 음식집 우선</span>
         )}
       </div>
 
@@ -68,7 +68,7 @@ export default function NearbyPlaces({ food, location, onRequestLocation }: { fo
               <li key={p.id} className={`py-2.5 ${selected === p.id ? "bg-primary/5 -mx-2 px-2 rounded-lg" : ""}`} onClick={() => setSelected(p.id)}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium text-sm truncate">{p.name} <span className="text-xs text-muted-foreground font-normal">{p.category}</span></p>
+                    <p className="font-medium text-sm truncate">{p.name} <span className="text-xs text-muted-foreground font-normal">{p.category}</span>{p.match === "cuisine" && <span className="ml-1 text-[10px] text-muted-foreground border border-border rounded px-1 align-middle">메뉴 확인</span>}</p>
                     <p className="text-xs text-muted-foreground truncate">{p.address}</p>
                   </div>
                   <span className="text-xs text-primary font-semibold whitespace-nowrap">{p.distance >= 1000 ? `${(p.distance / 1000).toFixed(1)}km` : `${p.distance}m`}</span>

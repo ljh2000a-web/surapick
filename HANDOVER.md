@@ -52,6 +52,7 @@ components/
   PlacesMap.tsx         지도 (Leaflet + OpenStreetMap)
   ui/                   버튼·카드·인풋
 lib/
+  places/foodSearch.ts  음식별 식당 검색 사양(검색어·인정 업종·제외어) — "칼국수에 쌀국수집" 같은 오검색 방지
   saju/engine.ts        만세력 계산 · 오행 점수 · 오늘 일진 · 시드
   saju/foods.ts         음식 145종 (오행 × 날씨 태그) — 음식 추가는 여기
   saju/comments.ts      궁녀 해설 템플릿 — 문구 수정은 여기
@@ -65,7 +66,8 @@ public/images/          캐릭터 · 음식 이미지 · 배경 패턴
 - **음식 추가·수정**: `lib/saju/foods.ts` 의 해당 오행 배열에 `{ name, image, weatherBonus }` 추가, 이미지는 `public/images/food/` 에 넣기
 - **해설 문구**: `lib/saju/comments.ts` 의 `templates` — 오행별 2개씩, `${c.foodName}` 같은 자리표시자 유지
 - **오행 점수 가중치**: `lib/saju/engine.ts` 의 `scoreFromEightChar` (천간 1.0 / 지지 1.0 / 지장간 0.3 / 일간 +0.5), 오늘 일진 가산 0.7
-- **검색 반경·개수**: `app/api/places/route.ts` 의 `RADIUS_M`, `SIZE`
+- **검색 반경·개수**: `app/api/places/route.ts` 의 `RADIUS_M`, `RETURN`
+- **식당 검색이 엉뚱할 때**: `lib/places/foodSearch.ts` 의 `OVERRIDES` 에 그 음식 항목을 고친다 — `terms`(상호·업종에 있으면 그 음식집), `cuisine`(인정 업종), `alt`(부족할 때 2차 검색어), `reject`(제외어)
 
 ## 5. 사주 계산 기준
 
@@ -94,6 +96,7 @@ public/images/          캐릭터 · 음식 이미지 · 배경 패턴
 |---|---|---|
 | 1.0.0 | 2026-09 | v0 프로토타입 (수령본) |
 | 1.1.0 | 2026-09-17 | 만세력 엔진 교체 · 음력/윤달 · 결정적 추천 후보 3 · 사주 풀이 · 주변 식당·지도·앱 호출 · 입력 검증 |
+| 1.1.1 | 2026-09-17 | 식당 검색 관련도 정렬(상호·업종 일치 우선, 타 업종 제외) · 결과 카드 해설 전문 노출 |
 
 ## 8. 문의
 

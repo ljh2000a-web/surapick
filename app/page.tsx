@@ -650,86 +650,58 @@ function ResultScreen({
 
   return (
     <div className="w-full max-w-sm animate-in fade-in zoom-in-95 duration-500">
-      {/* 인스타그램 스토리 스타일 카드 (9:16 비율) */}
+      {/* 결과 카드 — 높이는 내용에 맞춰 늘어난다 (해설이 잘리지 않게) */}
       <div
         ref={resultCardRef}
         className={`relative overflow-hidden rounded-2xl shadow-2xl bg-gradient-to-b ${ohangStyle.color} border-4 ${ohangStyle.borderColor}`}
-        style={{ aspectRatio: "9/16" }}
       >
-        {/* 상단 정보 바 */}
-        <div className="absolute top-0 left-0 right-0 p-3 flex justify-between items-center text-white/90 text-sm z-10">
-          <span className="font-medium">{dateStr}</span>
-          <span className="flex items-center gap-1">
-            <WeatherIcon type={result.weather.type} />
-            {result.weather.temp}°C
-          </span>
+        {/* 음식 이미지 */}
+        <div className="relative w-full aspect-[4/3]">
+          <img src={food.image} alt={food.name} className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-transparent" />
+          <div className="absolute top-0 left-0 right-0 p-3 flex justify-between items-center text-white/90 text-sm">
+            <span className="font-medium">{dateStr}</span>
+            <span className="flex items-center gap-1">
+              <WeatherIcon type={result.weather.type} />
+              {result.weather.temp}°C
+            </span>
+          </div>
+          <div className="absolute top-10 left-0 right-0 text-center">
+            <h1 className="text-white text-lg font-bold tracking-wide drop-shadow-lg">
+              수라 <span className="text-amber-200">PICK</span>
+            </h1>
+          </div>
+          <div className="absolute top-16 right-3 bg-white/90 backdrop-blur-sm rounded-full px-2.5 py-1 shadow-lg">
+            <span className="text-xs font-medium text-foreground">
+              <WeatherIcon type={result.weather.type} /> {result.weather.desc}
+            </span>
+          </div>
         </div>
 
-        {/* 로고 */}
-        <div className="absolute top-10 left-0 right-0 text-center z-10">
-          <h1 className="text-white text-lg font-bold tracking-wide drop-shadow-lg">
-            수라 <span className="text-amber-200">PICK</span>
-          </h1>
+        {/* 오행 · 메뉴 */}
+        <div className="px-4 pt-4 pb-2 text-center">
+          <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-1 mb-2">
+            <span className="text-lg">{result.ohangEmoji}</span>
+            <span className="text-white font-semibold text-sm">{result.ohangName} 채우기</span>
+          </div>
+          <h2 className="text-white text-3xl font-bold mb-1 drop-shadow-lg text-balance">{food.name}</h2>
+          <p className="text-white/80 text-sm">{result.name} 나리께 대령이오</p>
         </div>
 
-        {/* 음식 이미지 - 상단 */}
-        <div className="absolute top-0 left-0 right-0 h-[38%]">
-          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent z-[1]" />
-          <img
-            src={food.image}
-            alt={food.name}
-            className="w-full h-full object-cover"
-          />
-        </div>
-
-        {/* 하단 콘텐츠 */}
-        <div className="absolute bottom-0 left-0 right-0 h-[62%] p-4 flex flex-col justify-between">
-          {/* 오행 정보와 메뉴 */}
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-1 mb-2">
-              <span className="text-lg">{result.ohangEmoji}</span>
-              <span className="text-white font-semibold text-sm">
-                {result.ohangName} 채우기
-              </span>
-            </div>
-
-            <h2 className="text-white text-3xl font-bold mb-1 drop-shadow-lg text-balance">
-              {food.name}
-            </h2>
-
-            <p className="text-white/80 text-sm mb-2">
-              {result.name} 나리께 대령이오
+        {/* 궁녀 해설 — 전문 노출 */}
+        <div className="px-3 pb-3 flex items-end gap-2">
+          <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0">
+            <Image src="/images/gungnyeo-result.png" alt="궁녀" fill className="object-contain" />
+          </div>
+          <div className="flex-1 min-w-0 bg-white/95 backdrop-blur rounded-2xl rounded-bl-none p-3 shadow-lg">
+            <p className="text-foreground text-[13px] leading-relaxed font-medium text-left break-keep">
+              {pick === 0 ? result.memeComment : result.memeComment.split(result.selectedFood.name).join(food.name)}
             </p>
           </div>
-
-          {/* 추천 이유 (AI 밈 코멘트) + 궁녀 */}
-          <div className="flex items-end gap-2">
-            <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0">
-              <Image
-                src="/images/gungnyeo-result.png"
-                alt="궁녀"
-                fill
-                className="object-contain"
-              />
-            </div>
-            <div className="flex-1 min-w-0 bg-white/95 backdrop-blur rounded-2xl rounded-bl-none p-2.5 sm:p-3 shadow-lg max-h-32 sm:max-h-40 overflow-y-auto">
-              <p className="text-foreground text-xs sm:text-sm leading-relaxed font-medium text-left">
-                {pick === 0 ? result.memeComment : result.memeComment.split(result.selectedFood.name).join(food.name)}
-              </p>
-            </div>
-          </div>
-
-          {/* 하단 로고 */}
-          <div className="text-center">
-            <p className="text-white/50 text-xs">☯ 수라 PICK ☯</p>
-          </div>
         </div>
 
-        {/* 날씨 기반 추천 뱃지 */}
-        <div className="absolute top-16 right-3 bg-white/90 backdrop-blur-sm rounded-full px-2.5 py-1 shadow-lg">
-          <span className="text-xs font-medium text-foreground">
-            <WeatherIcon type={result.weather.type} /> {result.weather.desc}
-          </span>
+        <div className="text-center pb-3">
+          <p className="text-white/50 text-xs">☯ 수라 PICK ☯</p>
         </div>
       </div>
 
