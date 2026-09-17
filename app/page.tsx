@@ -47,7 +47,7 @@ function getWeather(): { type: WeatherType; temp: number; desc: string } {
   }
 }
 
-function HomeScreen({ onStart }: { onStart: () => void }) {
+function HomeScreen({ onStart, voiceOn, onToggleVoice }: { onStart: () => void; voiceOn: boolean; onToggleVoice: () => void }) {
   return (
     <div className="relative text-center space-y-6 animate-in fade-in duration-500">
       {/* 궁녀 캐릭터 */}
@@ -91,6 +91,17 @@ function HomeScreen({ onStart }: { onStart: () => void }) {
         >
           수라 점지받기
         </Button>
+        <div>
+          <button
+            type="button"
+            onClick={onToggleVoice}
+            aria-pressed={voiceOn}
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground border border-border rounded-full px-3 py-1 hover:bg-muted transition-colors"
+          >
+            <span>{voiceOn ? "🔊" : "🔇"}</span>
+            <span>나인 목소리 {voiceOn ? "켬" : "끔"}</span>
+          </button>
+        </div>
       </div>
 
       {/* 출처 표기 */}
@@ -873,6 +884,19 @@ export default function SuraPick() {
   const [loadingStage, setLoadingStage] = useState(0);
   const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(null);
   const [locationPermission, setLocationPermission] = useState<"pending" | "granted" | "denied">("pending");
+  const [voiceOn, setVoiceOn] = useState(true);
+
+  React.useEffect(() => {
+    try { if (localStorage.getItem("surapick.voice") === "off") setVoiceOn(false); } catch { /* 저장소 차단 시 기본값 */ }
+  }, []);
+  const toggleVoice = () => {
+    setVoiceOn((v) => { try { localStorage.setItem("surapick.voice", v ? "off" : "on"); } catch { /* 무시 */ } return !v; });
+  };
+  // 인트로 음성 — 버튼 클릭(사용자 제스처) 안에서만 재생해 자동재생 차단을 피한다
+  const playIntro = () => {
+    if (!voiceOn) return;
+    try { const a = new Audio("/audio/intro.mp3"); a.volume = 0.9; void a.play().catch(() => {}); } catch { /* 무시 */ }
+  };
 
   // GPS 위치 기반 실제 날씨 가져오기
   const fetchRealWeather = async (lat: number, lon: number): Promise<{ type: WeatherType; temp: number; desc: string }> => {
@@ -994,6 +1018,7 @@ export default function SuraPick() {
   };
 
   const handleStart = () => {
+    playIntro();
     if (locationPermission === "pending") requestLocation(() => setStep("input"));
     else setStep("input");
   };
@@ -1001,7 +1026,7 @@ export default function SuraPick() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center p-4 bg-[url('/images/pattern.png')] bg-repeat bg-[length:100px]">
       <div className="w-full max-w-md">
-        {step === "home" && <HomeScreen onStart={handleStart} />}
+        {step === "home" && <HomeScreen onStart={handleStart} voiceOn={voiceOn} onToggleVoice={toggleVoice} />}
         {step === "input" && (
           <>
             {locationPermission === "granted" && (
