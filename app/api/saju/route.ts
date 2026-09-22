@@ -1,6 +1,7 @@
 import { analyze, SajuInputError, type BirthInput } from "@/lib/saju/engine";
 import { buildComment, OHANG_DATA } from "@/lib/saju/comments";
 import { recommend } from "@/lib/saju/recommend";
+import { activeFactors } from "@/lib/saju/scoring";
 import type { WeatherType } from "@/lib/saju/foods";
 
 const WEATHER_KO: Record<WeatherType, string> = { sunny: "맑은", cloudy: "흐린", rainy: "비 오는", hot: "더운", cold: "추운" };
@@ -44,11 +45,27 @@ export async function POST(request: Request) {
     desc: typeof weatherIn.desc === "string" ? weatherIn.desc.slice(0, 20) : "맑은 날씨",
   };
 
+  // 최근 추천받은 메뉴 (반복 방지). 기기에 저장된 값을 클라이언트가 보낸다 — 회원 저장은 2단계.
+  const recentFoods = Array.isArray(body.recent)
+    ? (body.recent as unknown[]).filter((v): v is string => typeof v === "string").slice(0, 20)
+    : [];
+
   const input: BirthInput = { calendar, year, month, day, hour: hourRaw, leapMonth };
 
   try {
     const a = analyze(input);
-    const candidates = recommend(a.lacking, weatherType, a.seed, 3);
+    const now = new Date();
+    const candidates = recommend(
+      {
+        lacking: a.lacking,
+        weather: weatherType,
+        hour: now.getHours(),
+        month: now.getMonth() + 1,
+        recentFoods,
+      },
+      a.seed,
+      3,
+    );
     const selectedFood = candidates[0];
     const ohangInfo = OHANG_DATA[a.lacking];
     const memeComment = buildComment(
@@ -99,6 +116,8 @@ export async function POST(request: Request) {
         ohangEmoji: ohangInfo.emoji,
         selectedFood: { name: selectedFood.name, image: selectedFood.image },
         candidates,
+        // 이번 추천에 실제로 쓰인 요소와 비중 (요소를 늘리면 여기 자동 반영)
+        factors: activeFactors(),
         weather,
         memeComment,
       },

@@ -10,6 +10,24 @@ import NearbyPlaces from "@/components/NearbyPlaces";
 
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "dev";
 
+// 최근 추천받은 메뉴 — 같은 메뉴가 며칠째 반복되지 않도록 서버에 함께 보낸다.
+// 지금은 이 기기에만 남는다(회원별 서버 저장·개인화는 2단계).
+const RECENT_KEY = "surapick.recent";
+const RECENT_MAX = 20;
+function readRecent(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((v) => typeof v === "string").slice(0, RECENT_MAX) : [];
+  } catch { return []; }
+}
+function pushRecent(names: string[]) {
+  try {
+    const merged = [...names, ...readRecent().filter((n) => !names.includes(n))].slice(0, RECENT_MAX);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(merged));
+  } catch { /* 저장소 차단 시 무시 */ }
+}
+
 // 날씨 타입
 type WeatherType = "sunny" | "cloudy" | "rainy" | "hot" | "cold";
 
@@ -986,6 +1004,7 @@ export default function SuraPick() {
         body: JSON.stringify({
           ...data,
           weather: currentWeather,
+          recent: readRecent(),
         }),
       });
 
@@ -997,6 +1016,7 @@ export default function SuraPick() {
       const json = await response.json();
 
       if (json.success) {
+        pushRecent((json.data.candidates ?? []).map((c: { name: string }) => c.name));
         setResult(json.data);
         setStep("result");
       } else {
