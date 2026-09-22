@@ -56,7 +56,8 @@ lib/
   saju/engine.ts        만세력 계산 · 오행 점수 · 오늘 일진 · 시드
   saju/foods.ts         음식 145종 (오행 × 날씨 태그) — 음식 추가는 여기
   saju/comments.ts      궁녀 해설 템플릿 — 문구 수정은 여기
-  saju/recommend.ts     후보 3개 선택
+  saju/scoring.ts       추천 요소·비중(WEIGHTS) — 추천 기준 조정은 여기 숫자만
+  saju/recommend.ts     후보 3개 선택 (scoring 사용)
   deeplinks.ts          카카오맵·네이버지도·배민·쿠팡이츠 호출
 public/images/          캐릭터 · 음식 이미지 · 배경 패턴
 ```
@@ -66,6 +67,7 @@ public/images/          캐릭터 · 음식 이미지 · 배경 패턴
 - **음식 추가·수정**: `lib/saju/foods.ts` 의 해당 오행 배열에 `{ name, image, weatherBonus }` 추가, 이미지는 `public/images/food/` 에 넣기
 - **해설 문구**: `lib/saju/comments.ts` 의 `templates` — 오행별 2개씩, `${c.foodName}` 같은 자리표시자 유지
 - **오행 점수 가중치**: `lib/saju/engine.ts` 의 `scoreFromEightChar` (천간 1.0 / 지지 1.0 / 지장간 0.3 / 일간 +0.5), 오늘 일진 가산 0.7
+- **추천 비중 조정**: `lib/saju/scoring.ts` 의 `WEIGHTS` — 날씨 9 / 반복 방지 8 / 나머지 0(데이터 준비 후 활성화). 새 요소는 `FACTORS` 에 함수 하나 추가
 - **검색 반경·개수**: `app/api/places/route.ts` 의 `RADIUS_M`, `RETURN`
 - **식당 검색이 엉뚱할 때**: `lib/places/foodSearch.ts` 의 `OVERRIDES` 에 그 음식 항목을 고친다 — `terms`(상호·업종에 있으면 그 음식집), `cuisine`(인정 업종), `alt`(부족할 때 2차 검색어), `reject`(제외어)
 
@@ -107,6 +109,7 @@ public/images/          캐릭터 · 음식 이미지 · 배경 패턴
 | 1.1.1 | 2026-09-17 | 식당 검색 관련도 정렬(상호·업종 일치 우선, 타 업종 제외) · 결과 카드 해설 전문 노출 |
 | 1.1.2 | 2026-09-17 | 홈 인트로 나인 목소리 + 켬/끔 토글 |
 | 1.1.3 | 2026-09-17 | 목소리 기본 끔 (팀 녹음본 대기) |
+| 1.2.0 | 2026-09-23 | 추천 점수 요소화(scoring.ts 비중표) · 최근 메뉴 반복 방지(기기 기준) · 응답에 요소별 기여도·활성 요소 |
 
 ## 9. 문의
 
