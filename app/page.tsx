@@ -71,7 +71,7 @@ function HomeScreen({ onStart, voiceOn, onToggleVoice }: { onStart: () => void; 
       {/* 궁녀 캐릭터 */}
       <div className="relative w-52 h-52 mx-auto">
         <Image
-          src="/images/gungnyeo-main.png"
+          src="/images/gungnyeo-main.webp"
           alt="궁녀 캐릭터"
           fill
           className="object-contain drop-shadow-md"
@@ -125,7 +125,7 @@ function HomeScreen({ onStart, voiceOn, onToggleVoice }: { onStart: () => void; 
       {/* 출처 표기 */}
       <div className="mt-6">
         <Image
-          src="/images/image.png"
+          src="/images/image.webp"
           alt="국가유산관리학과"
           width={120}
           height={30}
@@ -220,7 +220,7 @@ function InputScreen({
           <div className="flex items-center gap-3 mb-6">
             <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0">
               <Image
-                src="/images/gungnyeo-main.png"
+                src="/images/gungnyeo-main.webp"
                 alt="궁녀"
                 fill
                 className="object-contain"
@@ -466,7 +466,7 @@ function LoadingScreen({ name, stage }: { name: string; stage: number }) {
       {/* 궁녀 캐릭터 (생각하는 모습) */}
       <div className="relative w-36 h-36 mx-auto">
         <Image
-          src="/images/gungnyeo-loading.png"
+          src="/images/gungnyeo-loading.webp"
           alt="궁녀 (생각 중)"
           fill
           className="object-contain shadow-xl animate-pulse"
@@ -720,7 +720,7 @@ function ResultScreen({
         {/* 궁녀 해설 — 전문 노출 */}
         <div className="px-3 pb-3 flex items-end gap-2">
           <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0">
-            <Image src="/images/gungnyeo-result.png" alt="궁녀" fill className="object-contain" />
+            <Image src="/images/gungnyeo-result.webp" alt="궁녀" fill className="object-contain" />
           </div>
           <div className="flex-1 min-w-0 bg-white/95 backdrop-blur rounded-2xl rounded-bl-none p-3 shadow-lg">
             <p className="text-foreground text-[13px] leading-relaxed font-medium text-left break-keep">
@@ -1050,7 +1050,7 @@ export default function SuraPick() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-4 bg-[url('/images/pattern.png')] bg-repeat bg-[length:100px]">
+    <main className="min-h-screen flex flex-col items-center justify-center p-4 bg-[url('/images/pattern.webp')] bg-repeat bg-[length:100px]">
       <div className="w-full max-w-md">
         {step === "home" && <HomeScreen onStart={handleStart} voiceOn={voiceOn} onToggleVoice={toggleVoice} />}
         {step === "input" && (

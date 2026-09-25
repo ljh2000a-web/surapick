@@ -23,7 +23,7 @@ interface ResultPageClientProps {
 export default function ResultPageClient({ name, food, ohangKey }: ResultPageClientProps) {
   const router = useRouter();
   const ohang = OHANG_DATA[ohangKey] || OHANG_DATA.WOOD;
-  const foodImage = FOOD_IMAGE_BY_NAME[food] || "/images/food/bibimbap.png";
+  const foodImage = FOOD_IMAGE_BY_NAME[food] || "/images/food/bibimbap.webp";
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-amber-50 to-orange-50">
