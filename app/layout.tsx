@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Song_Myung } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
-const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ subsets: ["latin"] });
+const title = Song_Myung({ weight: '400', variable: '--font-title', display: 'swap' })
+// Pretendard v1.3.9 (SIL OFL) 가변 글꼴 — 한글 전체가 한 파일(약 2MB)에 들어 있다
+const body = localFont({ src: './fonts/PretendardVariable.woff2', weight: '45 920', variable: '--font-body', display: 'swap' })
 
 export const metadata: Metadata = {
   title: '수라 PICK | 사주로 알아보는 오늘의 수라',
@@ -35,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="ko" className="bg-background">
+    <html lang="ko" className={`bg-background ${title.variable} ${body.variable}`}>
       <body className="font-sans antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

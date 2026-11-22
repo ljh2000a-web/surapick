@@ -14,3 +14,9 @@ node_modules
 .next/
 .DS_Store
 .vercel
+
+# 로컬 개발 도구·빌드 캐시
+.claude/
+*.tsbuildinfo
+# 패키지 매니저는 pnpm (pnpm-lock.yaml) — npm 잠금 파일은 올리지 않는다
+package-lock.json

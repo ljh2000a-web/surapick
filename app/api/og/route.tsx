@@ -3,21 +3,32 @@ import { NextRequest } from "next/server";
 
 export const runtime = "edge";
 
-const OHANG_DATA: Record<string, { name: string; emoji: string; color: string }> = {
-  WOOD: { name: "목(木)", emoji: "🌳", color: "#228B22" },
-  FIRE: { name: "화(火)", emoji: "🔥", color: "#DC143C" },
-  EARTH: { name: "토(土)", emoji: "🌍", color: "#DAA520" },
-  METAL: { name: "금(金)", emoji: "⚔️", color: "#708090" },
-  WATER: { name: "수(水)", emoji: "💧", color: "#4169E1" },
-};
+import { OHANG_DATA } from "@/lib/saju/comments";
+import { OHANG_HEX } from "@/lib/ohang-ui";
+
+// 기본 글꼴엔 한글이 없어 그림에 쓰인 글자만 구글 폰트에서 받아 온다 (실패하면 글꼴 없이라도 그린다)
+async function loadKoreanFont(text: string): Promise<ArrayBuffer | null> {
+  try {
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&text=${encodeURIComponent(text)}`)).text();
+    const url = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)?.[1];
+    return url ? await (await fetch(url)).arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  
-  const name = searchParams.get("n") || "나리";
-  const food = searchParams.get("f") || "비빔밥";
+
+  // 주소로 들어오는 값이라 길이를 자른다
+  const name = (searchParams.get("n") || "나리").slice(0, 20);
+  const food = (searchParams.get("f") || "비빔밥").slice(0, 20);
   const ohangKey = searchParams.get("o") || "WOOD";
-  const ohang = OHANG_DATA[ohangKey] || OHANG_DATA.WOOD;
+  const key = (ohangKey in OHANG_DATA ? ohangKey : "WOOD") as keyof typeof OHANG_DATA;
+  const ohang = { ...OHANG_DATA[key], color: OHANG_HEX[key] };
+
+  const texts = `수라 PICK ${ohang.name} 채우기 ${food} ${name} 나리께 대령이오 사주 기반 점심 추천 서비스`;
+  const font = await loadKoreanFont(texts);
 
   return new ImageResponse(
     (
@@ -29,8 +40,8 @@ export async function GET(request: NextRequest) {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #8B4513 0%, #654321 50%, #4A3520 100%)",
-          fontFamily: "sans-serif",
+          background: "linear-gradient(135deg, #8E2D2C 0%, #6E2322 100%)",
+          fontFamily: "NotoSansKR",
         }}
       >
         {/* 배경 패턴 */}
@@ -54,18 +65,18 @@ export async function GET(request: NextRequest) {
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            background: "linear-gradient(180deg, #FDF8F3 0%, #F5EDE4 100%)",
+            background: "#FAF5EC",
             borderRadius: "24px",
             padding: "48px 64px",
             boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
-            border: "3px solid #8B4513",
+            border: "3px solid #F2E8D8",
           }}
         >
           {/* 타이틀 */}
           <div
             style={{
               fontSize: "28px",
-              color: "#8B4513",
+              color: "#8E2D2C",
               marginBottom: "16px",
               fontWeight: "bold",
             }}
@@ -87,7 +98,7 @@ export async function GET(request: NextRequest) {
               marginBottom: "24px",
             }}
           >
-            {ohang.emoji} {ohang.name}
+            {`${ohang.name} 채우기`}
           </div>
 
           {/* 음식 이름 */}
@@ -95,7 +106,7 @@ export async function GET(request: NextRequest) {
             style={{
               fontSize: "64px",
               fontWeight: "bold",
-              color: "#2D1810",
+              color: "#241D1A",
               marginBottom: "16px",
             }}
           >
@@ -106,10 +117,10 @@ export async function GET(request: NextRequest) {
           <div
             style={{
               fontSize: "24px",
-              color: "#6B4423",
+              color: "#6E6058",
             }}
           >
-            {name} 나리께 대령이오
+            {`${name} 나리께 대령이오`}
           </div>
         </div>
 
@@ -129,6 +140,7 @@ export async function GET(request: NextRequest) {
     {
       width: 1200,
       height: 630,
+      fonts: font ? [{ name: "NotoSansKR", data: font, weight: 700, style: "normal" }] : undefined,
     }
   );
 }
