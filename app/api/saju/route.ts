@@ -50,6 +50,11 @@ export async function POST(request: Request) {
     ? (body.recent as unknown[]).filter((v): v is string => typeof v === "string").slice(0, 20)
     : [];
 
+  // 시간대 요소는 사용자 기기의 현재 시각으로 본다 (서버는 UTC). 값이 없거나 이상하면 한국 시각
+  const nowHour = Number.isInteger(body.nowHour) && (body.nowHour as number) >= 0 && (body.nowHour as number) <= 23
+    ? (body.nowHour as number)
+    : Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+
   const input: BirthInput = { calendar, year, month, day, hour: hourRaw, leapMonth };
 
   try {
@@ -59,7 +64,7 @@ export async function POST(request: Request) {
       {
         lacking: a.lacking,
         weather: weatherType,
-        hour: now.getHours(),
+        hour: nowHour,
         month: now.getMonth() + 1,
         recentFoods,
       },

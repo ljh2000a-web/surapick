@@ -13,7 +13,7 @@ export type FactorKey = "weather" | "timeOfDay" | "season" | "preference" | "his
 /** 요소별 비중. 0 = 사용 안 함(데이터 준비 전). 운영 중 이 값만 조정한다. */
 export const WEIGHTS: Record<FactorKey, number> = {
   weather: 9, // 현재 날씨와 맞는 음식 (지금 유일하게 켜져 있는 환경 요소)
-  timeOfDay: 0, // 아침·점심·저녁 — 음식 데이터에 시간대 태그 추가 후 활성화
+  timeOfDay: 6, // 점심(10~15시)·저녁(16~22시)에 더 어울리는 음식 (foods.ts 의 meal 태그)
   season: 0, // 계절 — 음식 데이터에 계절 태그 추가 후 활성화
   preference: 0, // 사용자 취향(좋아요/싫어요) — 회원·피드백 저장 후 활성화
   history: 0, // 과거 실제 선택 패턴(국물류 선호 등) — 이력 저장 후 활성화
@@ -27,7 +27,7 @@ export interface ScoringContext {
   /** 오늘 채울 오행 — 현재는 후보 풀을 이 오행으로 한정한다(하드 필터). */
   lacking: Ohang;
   weather: WeatherType;
-  /** 0~23. 시간대 요소용 (지금은 비중 0) */
+  /** 0~23. 사용자 기기 기준 현재 시각 (시간대 요소용) */
   hour: number;
   /** 1~12. 계절 요소용 (지금은 비중 0) */
   month: number;
@@ -46,6 +46,13 @@ export interface Factor {
   score: (food: FoodItem, ctx: ScoringContext) => number;
 }
 
+/** 시각 → 끼니. 아침·야식 시간은 null (시간대 요소 미적용) */
+export function mealAt(hour: number): "lunch" | "dinner" | null {
+  if (hour >= 10 && hour <= 15) return "lunch";
+  if (hour >= 16 && hour <= 22) return "dinner";
+  return null;
+}
+
 /** 최근 N번 안에 나온 음식일수록 크게 감점 (가장 최근 -1 → 오래될수록 0 에 수렴) */
 const RECENT_WINDOW = 10;
 
@@ -58,8 +65,12 @@ export const FACTORS: Factor[] = [
   {
     key: "timeOfDay",
     label: "시간대",
-    // 음식 데이터에 timeTags(아침·점심·저녁)가 생기면 여기서 읽는다. 지금은 태그가 없어 0.
-    score: () => 0,
+    // 지금 끼니와 맞으면 +1, 반대 끼니 음식이면 -1, 태그 없음(둘 다 무난)·그 밖의 시간은 0
+    score: (food, ctx) => {
+      const now = mealAt(ctx.hour);
+      if (!now || !food.meal) return 0;
+      return food.meal === now ? 1 : -1;
+    },
   },
   {
     key: "season",

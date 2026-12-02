@@ -7,7 +7,9 @@ import Image from "next/image";
 import html2canvas from "html2canvas";
 import NearbyPlaces from "@/components/NearbyPlaces";
 import AdBanner from "@/components/AdBanner";
-import { House, ChevronLeft, ChevronRight, Soup, CalendarDays, ScrollText, Star, Clock } from "lucide-react";
+import { House, ChevronLeft, ChevronRight, Soup, CalendarDays, ScrollText, Star, Clock, UtensilsCrossed } from "lucide-react";
+import CafeteriaScreen from "@/components/Cafeteria";
+import { jeolgiOn, jeolgiStartThisYear, type Jeolgi } from "@/lib/season";
 import { TabBar, DexScreen, FavScreen, HistoryScreen, MyScreen, type Tab } from "@/components/HubScreens";
 import { addHistory, clearHistory, clearProfile, isFav, loadFavs, loadHistory, loadProfile, pushRecent, readRecent, saveProfile, toggleFav, type FavItem, type HistoryItem, type Profile } from "@/lib/storage";
 import { OHANG_HEX, OHANG_HANJA, OHANG_LABEL, OHANG_ORDER, type OhangKey } from "@/lib/ohang-ui";
@@ -86,7 +88,7 @@ function getWeather(): { type: WeatherType; temp: number; desc: string } {
   }
 }
 
-function HomeScreen({ profile, onStart, onTile, onEditInfo }: { profile: Profile | null; onStart: (mode: Mode) => void; onTile: (t: "saju" | "dex" | "fav" | "history") => void; onEditInfo: () => void }) {
+function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile: Profile | null; jeolgi: Jeolgi | null | undefined; onStart: (mode: Mode) => void; onTile: (t: "saju" | "dex" | "fav" | "history" | "cafeteria") => void; onEditInfo: () => void }) {
   const tiles: ["saju" | "dex" | "fav" | "history", string, typeof Star][] = [
     ["saju", "나의 사주", CalendarDays],
     ["dex", "음식 사주풀이", ScrollText],
@@ -101,19 +103,46 @@ function HomeScreen({ profile, onStart, onTile, onEditInfo }: { profile: Profile
         {[[80, 6], [74, 12], [86, 12], [80, 18]].map(([cx, cy]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5" fill="none" stroke="#8E2D2C" strokeWidth="1.8" />)}
         <circle cx="80" cy="12" r="1.8" fill="#8E2D2C" />
       </svg>
-      <h1 className="font-serif text-[34px] leading-tight text-foreground mt-2">
+      <h1 className="font-serif text-[34px] max-[360px]:text-[29px] whitespace-nowrap leading-tight text-foreground mt-2">
         오늘의 사주 <span className="text-primary">메뉴</span> 추천
       </h1>
       <p className="text-[15px] text-foreground/80 mt-2 leading-relaxed break-keep">
         나의 사주를 바탕으로<br />오늘 어울리는 수라를 골라 드리옵니다
       </p>
+      {jeolgi && (
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-input/90 border border-border px-3.5 py-1 text-[13px] animate-in fade-in duration-500">
+          <b className="font-serif text-primary">{jeolgi.hanja}</b>
+          <b className="text-foreground">{jeolgi.name}</b>
+          <span className="text-muted-foreground">· {jeolgi.meaning}</span>
+        </p>
+      )}
 
       {/* 오날 */}
       <div className="relative w-full h-[320px] mt-2">
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-3 w-48 h-5 rounded-[50%] bg-[#E2D4BE]" />
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-5 w-[124px] h-[300px] animate-bob">
-          <Image src="/images/nain.webp" alt="수라간 나인 오날" fill sizes="124px" className="object-contain object-bottom" priority />
-        </div>
+        {/* 절기 땐 말풍선이 왼쪽, 오날은 오른쪽 — 서로 겹치지 않게 */}
+        <div className={`absolute bottom-3 h-5 rounded-[50%] bg-[#E2D4BE] ${jeolgi ? "right-0 w-[min(176px,48%)]" : "left-1/2 -translate-x-1/2 w-48"}`} />
+        {/* 절기를 알기 전(첫 화면 그리는 순간)엔 비워 둬서 기본 오날이 번쩍였다 바뀌지 않게 */}
+        {jeolgi !== undefined && (
+          <div className={`absolute bottom-5 h-[300px] animate-bob ${jeolgi ? "right-0 w-[min(170px,48%)]" : "left-1/2 -translate-x-1/2 w-[124px]"}`}>
+            <Image src={jeolgi?.onal ?? "/images/nain.webp"} alt={jeolgi ? `${jeolgi.name}을 맞은 수라간 나인 오날` : "수라간 나인 오날"} fill sizes="170px" className="object-contain object-bottom animate-in fade-in duration-500" priority />
+          </div>
+        )}
+        {jeolgi && (
+          <div className="absolute left-0 top-10 w-[46%] max-w-[176px] animate-in fade-in slide-in-from-left-2 duration-700">
+            <span className="absolute -top-2.5 left-3 z-10 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground shadow-sm">오날</span>
+            <div className="relative rounded-[20px] bg-[#FFFBF3]/95 border border-[#E3D3B8] px-3.5 pt-4 pb-3 text-left shadow-[0_6px_16px_-8px_rgba(110,70,30,0.35)]">
+              {/* 오날 쪽(오른쪽)을 가리키는 꼬리 */}
+              <span aria-hidden className="absolute -right-[7px] top-7 size-3.5 rotate-45 bg-[#FFFBF3] border-t border-r border-[#E3D3B8]" />
+              <p className="font-serif text-[14px] leading-[1.5] text-foreground break-keep">{jeolgi.greeting}</p>
+              <div className="mt-2.5 pt-2 border-t border-dashed border-[#E3D3B8]">
+                <p className="text-[11px] font-bold text-accent">제철 수라</p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {jeolgi.foods.map((f) => <span key={f} className="rounded-full bg-secondary px-2 py-0.5 text-[12px] font-bold text-foreground">{f}</span>)}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {profile && (
@@ -125,11 +154,11 @@ function HomeScreen({ profile, onStart, onTile, onEditInfo }: { profile: Profile
       <button
         type="button"
         onClick={() => onStart("menu")}
-        className="w-full h-16 rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors flex items-center px-7"
+        className="w-full h-16 rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors flex items-center px-7 max-[360px]:px-5"
       >
         <Soup className="size-7 flex-shrink-0" aria-hidden />
-        <span className="w-px h-7 bg-primary-foreground/40 mx-5" aria-hidden />
-        <span className="flex-1 text-left text-lg font-bold">오늘의 메뉴 보러가기</span>
+        <span className="w-px h-7 bg-primary-foreground/40 mx-5 max-[360px]:mx-3" aria-hidden />
+        <span className="flex-1 text-left text-lg font-bold whitespace-nowrap">오늘의 메뉴 보러가기</span>
         <ChevronRight className="size-6" aria-hidden />
       </button>
 
@@ -141,6 +170,15 @@ function HomeScreen({ profile, onStart, onTile, onEditInfo }: { profile: Profile
           </button>
         ))}
       </div>
+
+      <button type="button" onClick={() => onTile("cafeteria")} className="w-full mt-2 rounded-2xl bg-input border border-border flex items-center gap-3 px-4 py-3 text-left hover:border-primary/40 transition-colors">
+        <UtensilsCrossed className="size-7 text-primary flex-shrink-0" strokeWidth={1.8} aria-hidden />
+        <span className="flex-1">
+          <span className="block text-[15px] font-bold text-foreground">오늘의 학식</span>
+          <span className="block text-[12.5px] text-muted-foreground">우리 학교·회사 식당 메뉴를 바로 보기</span>
+        </span>
+        <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+      </button>
 
       {/* 출처 표기 */}
       <div className="mt-6">
@@ -949,8 +987,14 @@ function ErrorScreen({
 }
 
 export default function SuraPick() {
-  const [step, setStep] = useState<"home" | "input" | "pick" | "loading" | "result" | "saju" | "error" | "my" | "dex" | "fav" | "history">("home");
+  const [step, setStep] = useState<"home" | "input" | "pick" | "loading" | "result" | "saju" | "error" | "my" | "dex" | "fav" | "history" | "cafeteria">("home");
   const [profile, setProfile] = useState<Profile | null>(null);
+  // undefined = 아직 계산 전, null = 표 범위 밖(기본 그림). ?jeolgi=동지 로 미리보기 가능
+  const [jeolgi, setJeolgi] = useState<Jeolgi | null | undefined>(undefined);
+  React.useEffect(() => {
+    const preview = new URLSearchParams(window.location.search).get("jeolgi");
+    setJeolgi(jeolgiOn((preview && jeolgiStartThisYear(preview)) || new Date()));
+  }, []);
   const [cats, setCats] = useState<FortuneKey[]>([]);
   const [pending, setPending] = useState<UserData | null>(null); // 이번에 쓸 정보 (저장 안 하고 넣은 경우 포함)
   const [profileBack, setProfileBack] = useState<"home" | "my">("my"); // 내 정보 고친 뒤 돌아갈 곳
@@ -1075,6 +1119,7 @@ export default function SuraPick() {
           ...data,
           weather: currentWeather,
           recent: readRecent(),
+          nowHour: new Date().getHours(),
         }),
       });
 
@@ -1143,13 +1188,15 @@ export default function SuraPick() {
     else if (t === "my") setStep("my");
     else handleStart(t);
   };
-  const HUB = ["home", "my", "dex", "fav", "history"] as const;
+  const HUB = ["home", "my", "dex", "fav", "history", "cafeteria"] as const;
   const isHub = (HUB as readonly string[]).includes(step);
-  const HUB_TITLE: Record<string, string> = { my: "마이", dex: "음식 사주풀이", fav: "즐겨찾기", history: "추천 기록" };
+  const HUB_TITLE: Record<string, string> = { my: "마이", dex: "음식 사주풀이", fav: "즐겨찾기", history: "추천 기록", cafeteria: "오늘의 학식" };
 
   return (
     <main className={`relative isolate min-h-screen flex flex-col ${step === "home" ? "" : "bg-background bg-[radial-gradient(ellipse_at_top,#F2E8D8_0%,transparent_60%)]"}`}>
-      {step === "home" && <div aria-hidden className="fixed inset-0 -z-10 bg-[#FAF5EC] bg-[url('/images/bg-home.webp')] bg-cover bg-center" />}
+      {step === "home" && (
+        <div aria-hidden className="fixed inset-0 -z-10 bg-[#FAF5EC] bg-cover bg-top transition-opacity duration-500" style={{ backgroundImage: jeolgi === undefined ? "none" : `url('${jeolgi?.bg ?? "/images/bg-home.webp"}')` }} />
+      )}
       {step !== "home" && (
         <TopBar
           onHome={() => setStep("home")}
@@ -1160,12 +1207,13 @@ export default function SuraPick() {
         />
       )}
       <div className={`w-full max-w-md mx-auto flex-1 flex flex-col items-center px-4 ${step === "loading" || step === "error" ? "justify-center py-8" : step === "home" ? "pt-6" : "py-5"} ${isHub ? "pb-28" : ""}`}>
-        {step === "home" && <HomeScreen profile={profile} onEditInfo={() => editProfile("home")} onStart={handleStart} onTile={(t) => (t === "saju" ? handleStart("saju") : setStep(t))} />}
+        {step === "home" && <HomeScreen profile={profile} jeolgi={jeolgi} onEditInfo={() => editProfile("home")} onStart={handleStart} onTile={(t) => (t === "saju" ? handleStart("saju") : setStep(t))} />}
         {step === "my" && (
           <MyScreen profile={profile} onEdit={() => editProfile("my")} onDelete={() => { clearProfile(); setProfile(null); }} voiceOn={voiceOn} onToggleVoice={toggleVoice} version={APP_VERSION} />
         )}
         {step === "dex" && <DexScreen />}
         {step === "fav" && <FavScreen favs={favs} onChange={() => setFavs(loadFavs())} onGoDex={() => setStep("dex")} />}
+        {step === "cafeteria" && <CafeteriaScreen />}
         {step === "history" && <HistoryScreen items={history} onClear={() => { clearHistory(); setHistory([]); }} onStart={() => handleStart("menu")} />}
         {step === "input" && (
           <>

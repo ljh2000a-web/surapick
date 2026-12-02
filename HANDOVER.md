@@ -79,6 +79,27 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 2. **직접 넣는 배너** — 이미지를 `public/ads/` 에 넣고(640×200 권장) `lib/ads.ts` 의 `HOUSE_ADS` 에 `{ image, href, alt }` 추가. 여러 개면 무작위로 하나.
 3. 둘 다 없으면 "광고 자리" 안내 칸.
 
+### 오늘의 학식
+
+홈 → 「오늘의 학식」에서 식단 페이지 링크(기기에 기억)나 식단표 사진으로 오늘 아침·점심·저녁 메뉴를 보여 준다. 끼니는 기기 시각으로 고른다(~9시 아침, 10~14시 점심, 15시~ 저녁).
+
+- 한국전통문화대학교 식단 페이지(`www.knuh.ac.kr/mep/ots/meal/…`)는 `lib/cafeteria.ts` 의 `parseKnuh` 가 표를 그대로 읽는다(AI 안 씀, 정확). 학교 홈페이지 구조가 바뀌면 여기를 고친다.
+- 그 밖의 링크·사진은 `app/api/cafeteria/route.ts` 가 Gemini 로 읽는다. `GEMINI_API_KEY` 필요. 모델이 붐비면 `gemini-flash-latest → gemini-3.5-flash-lite → gemini-flash-lite-latest` 순으로 넘어간다.
+- 외부 링크를 서버가 대신 여니 내부망 주소·http(s) 외 주소는 막고, 크기(1.5MB)·시간(8초) 제한이 있다.
+- 다른 학교를 정확하게 지원하려면 `parseKnuh` 처럼 그 학교 전용 읽기를 추가한다.
+
+### 점심·저녁 메뉴 구분
+
+`lib/saju/foods.ts` 의 음식마다 `meal: "lunch" | "dinner"` (없으면 둘 다 무난). `lib/saju/scoring.ts` 의 `timeOfDay` 비중(6)으로 10~15시엔 점심 음식, 16~22시엔 저녁 음식이 더 자주 나온다. 시각은 사용자 기기 기준(`nowHour`).
+
+### 절기별 오날·배경
+
+`lib/season.ts` — 24절기 이름·한자·뜻·인사말·제철 음식(`JEOLGI`)과 2025~2040년 절기 시작일 표(`TABLE`). 홈 화면이 오늘 절기를 찾아 배경·오날 그림, 절기 표시, 말풍선을 바꾼다.
+- 그림: `public/images/season/bg_*.webp`, `onal_*.webp` — 계절 4종(spring·summer·autumn·winter) + 특별판 4종(ipchun·haji·chubun·dongji). 특별판은 입춘·하지·추분·동지 당일부터 다음 절기 전까지.
+- 미리보기: 주소 뒤에 `?jeolgi=동지` 처럼 붙이면 그 절기로 보인다.
+- 인사말·제철 음식 수정은 `JEOLGI` 배열에서. 제철 음식 이름은 `foods.ts` 에 있는 이름이어야 한다.
+- **2041년 전에 표를 늘릴 것** (lunar-javascript 로 생성). 표 밖 날짜는 기본 오날·배경으로 보인다.
+
 ## 5. 사주 계산 기준
 
 - 만세력 라이브러리 `lunar-javascript` 사용. 연주는 입춘, 월주는 절기(節) 기준.
