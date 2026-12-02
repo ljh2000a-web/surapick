@@ -49,6 +49,7 @@ const SEASON = ["spring", "summer", "autumn", "winter"];
 export interface Jeolgi extends JeolgiText {
   idx: number; // 0=입춘 … 23=대한
   start: string; // 이 절기 시작일 YYYY-MM-DD
+  show: boolean; // 절기 시작일 앞뒤 2일 안 — 이때만 절기 이름·인사말·특별판 그림을 보인다
   art: string; // 그림 키 (spring·…·dongji)
   bg: string;
   onal: string;
@@ -57,17 +58,21 @@ export interface Jeolgi extends JeolgiText {
 const ymdOf = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 const fmt = (n: number) => `${Math.floor(n / 10000)}-${String(Math.floor(n / 100) % 100).padStart(2, "0")}-${String(n % 100).padStart(2, "0")}`;
 
-/** 그 날짜의 절기. 표 범위 밖이면 null (기본 그림을 쓴다) */
+const NEAR_DAYS = 2;
+const dayNum = (ymd: number) => Date.UTC(Math.floor(ymd / 10000), (Math.floor(ymd / 100) % 100) - 1, ymd % 100) / 86400000;
+
+/** 그 날짜의 절기. 시작일 ±2일이면 show=true(다가올 절기도 2일 전부터), 아니면 계절 그림만. 표 범위 밖이면 null */
 export function jeolgiOn(date: Date): Jeolgi | null {
   const today = ymdOf(date);
-  let hit: (typeof TABLE)[number] | null = null;
-  for (const e of TABLE) {
-    if (e.ymd > today) break;
-    hit = e;
-  }
-  if (!hit || today >= 20410101) return null;
-  const art = SPECIAL[hit.idx] ?? SEASON[Math.floor(hit.idx / 6)];
-  return { ...JEOLGI[hit.idx], idx: hit.idx, start: fmt(hit.ymd), art, bg: `/images/season/bg_${art}.webp`, onal: `/images/season/onal_${art}.webp` };
+  let i = -1;
+  while (i + 1 < TABLE.length && TABLE[i + 1].ymd <= today) i++;
+  if (i < 0 || today >= 20410101) return null;
+  const cur = TABLE[i];
+  const next = TABLE[i + 1];
+  const near = next && dayNum(next.ymd) - dayNum(today) <= NEAR_DAYS ? next : dayNum(today) - dayNum(cur.ymd) <= NEAR_DAYS ? cur : null;
+  const e = near ?? cur;
+  const art = (near && SPECIAL[e.idx]) || SEASON[Math.floor(e.idx / 6)];
+  return { ...JEOLGI[e.idx], idx: e.idx, start: fmt(e.ymd), show: !!near, art, bg: `/images/season/bg_${art}.webp`, onal: `/images/season/onal_${art}.webp` };
 }
 
 /** 미리보기용: 올해 그 절기 시작일 (예: "동지") */

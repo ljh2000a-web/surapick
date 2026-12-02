@@ -7,8 +7,9 @@ import Image from "next/image";
 import html2canvas from "html2canvas";
 import NearbyPlaces from "@/components/NearbyPlaces";
 import AdBanner from "@/components/AdBanner";
-import { House, ChevronLeft, ChevronRight, Soup, CalendarDays, ScrollText, Star, Clock, UtensilsCrossed } from "lucide-react";
+import { House, ChevronLeft, ChevronRight, Soup, CalendarDays, ScrollText, Star, Clock, UtensilsCrossed, MessageSquareText } from "lucide-react";
 import CafeteriaScreen from "@/components/Cafeteria";
+import FeedbackScreen from "@/components/Feedback";
 import { jeolgiOn, jeolgiStartThisYear, type Jeolgi } from "@/lib/season";
 import { TabBar, DexScreen, FavScreen, HistoryScreen, MyScreen, type Tab } from "@/components/HubScreens";
 import { addHistory, clearHistory, clearProfile, isFav, loadFavs, loadHistory, loadProfile, pushRecent, readRecent, saveProfile, toggleFav, type FavItem, type HistoryItem, type Profile } from "@/lib/storage";
@@ -88,7 +89,7 @@ function getWeather(): { type: WeatherType; temp: number; desc: string } {
   }
 }
 
-function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile: Profile | null; jeolgi: Jeolgi | null | undefined; onStart: (mode: Mode) => void; onTile: (t: "saju" | "dex" | "fav" | "history" | "cafeteria") => void; onEditInfo: () => void }) {
+function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile: Profile | null; jeolgi: Jeolgi | null | undefined; onStart: (mode: Mode) => void; onTile: (t: "saju" | "dex" | "fav" | "history" | "cafeteria" | "feedback") => void; onEditInfo: () => void }) {
   const tiles: ["saju" | "dex" | "fav" | "history", string, typeof Star][] = [
     ["saju", "나의 사주", CalendarDays],
     ["dex", "음식 사주풀이", ScrollText],
@@ -109,7 +110,7 @@ function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile:
       <p className="text-[15px] text-foreground/80 mt-2 leading-relaxed break-keep">
         나의 사주를 바탕으로<br />오늘 어울리는 수라를 골라 드리옵니다
       </p>
-      {jeolgi && (
+      {jeolgi?.show && (
         <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-input/90 border border-border px-3.5 py-1 text-[13px] animate-in fade-in duration-500">
           <b className="font-serif text-primary">{jeolgi.hanja}</b>
           <b className="text-foreground">{jeolgi.name}</b>
@@ -120,14 +121,14 @@ function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile:
       {/* 오날 */}
       <div className="relative w-full h-[320px] mt-2">
         {/* 절기 땐 말풍선이 왼쪽, 오날은 오른쪽 — 서로 겹치지 않게 */}
-        <div className={`absolute bottom-3 h-5 rounded-[50%] bg-[#E2D4BE] ${jeolgi ? "right-0 w-[min(176px,48%)]" : "left-1/2 -translate-x-1/2 w-48"}`} />
+        <div className={`absolute bottom-3 h-5 rounded-[50%] bg-[#E2D4BE] ${jeolgi?.show ? "right-0 w-[min(176px,48%)]" : "left-1/2 -translate-x-1/2 w-48"}`} />
         {/* 절기를 알기 전(첫 화면 그리는 순간)엔 비워 둬서 기본 오날이 번쩍였다 바뀌지 않게 */}
         {jeolgi !== undefined && (
-          <div className={`absolute bottom-5 h-[300px] animate-bob ${jeolgi ? "right-0 w-[min(170px,48%)]" : "left-1/2 -translate-x-1/2 w-[124px]"}`}>
-            <Image src={jeolgi?.onal ?? "/images/nain.webp"} alt={jeolgi ? `${jeolgi.name}을 맞은 수라간 나인 오날` : "수라간 나인 오날"} fill sizes="170px" className="object-contain object-bottom animate-in fade-in duration-500" priority />
+          <div className={`absolute bottom-5 h-[300px] animate-bob ${jeolgi?.show ? "right-0 w-[min(170px,48%)]" : `left-1/2 -translate-x-1/2 ${jeolgi ? "w-[170px]" : "w-[124px]"}`}`}>
+            <Image src={jeolgi?.onal ?? "/images/nain.webp"} alt={jeolgi?.show ? `${jeolgi.name}을 맞은 수라간 나인 오날` : "수라간 나인 오날"} fill sizes="170px" className="object-contain object-bottom animate-in fade-in duration-500" priority />
           </div>
         )}
-        {jeolgi && (
+        {jeolgi?.show && (
           <div className="absolute left-0 top-10 w-[46%] max-w-[176px] animate-in fade-in slide-in-from-left-2 duration-700">
             <span className="absolute -top-2.5 left-3 z-10 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground shadow-sm">오날</span>
             <div className="relative rounded-[20px] bg-[#FFFBF3]/95 border border-[#E3D3B8] px-3.5 pt-4 pb-3 text-left shadow-[0_6px_16px_-8px_rgba(110,70,30,0.35)]">
@@ -178,6 +179,10 @@ function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile:
           <span className="block text-[12.5px] text-muted-foreground">우리 학교·회사 식당 메뉴를 바로 보기</span>
         </span>
         <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+      </button>
+
+      <button type="button" onClick={() => onTile("feedback")} className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-bold text-muted-foreground hover:text-foreground transition-colors">
+        <MessageSquareText className="size-4" aria-hidden /> 의견·오류 보내기
       </button>
 
       {/* 출처 표기 */}
@@ -987,7 +992,7 @@ function ErrorScreen({
 }
 
 export default function SuraPick() {
-  const [step, setStep] = useState<"home" | "input" | "pick" | "loading" | "result" | "saju" | "error" | "my" | "dex" | "fav" | "history" | "cafeteria">("home");
+  const [step, setStep] = useState<"home" | "input" | "pick" | "loading" | "result" | "saju" | "error" | "my" | "dex" | "fav" | "history" | "cafeteria" | "feedback">("home");
   const [profile, setProfile] = useState<Profile | null>(null);
   // undefined = 아직 계산 전, null = 표 범위 밖(기본 그림). ?jeolgi=동지 로 미리보기 가능
   const [jeolgi, setJeolgi] = useState<Jeolgi | null | undefined>(undefined);
@@ -1188,9 +1193,9 @@ export default function SuraPick() {
     else if (t === "my") setStep("my");
     else handleStart(t);
   };
-  const HUB = ["home", "my", "dex", "fav", "history", "cafeteria"] as const;
+  const HUB = ["home", "my", "dex", "fav", "history", "cafeteria", "feedback"] as const;
   const isHub = (HUB as readonly string[]).includes(step);
-  const HUB_TITLE: Record<string, string> = { my: "마이", dex: "음식 사주풀이", fav: "즐겨찾기", history: "추천 기록", cafeteria: "오늘의 학식" };
+  const HUB_TITLE: Record<string, string> = { my: "마이", dex: "음식 사주풀이", fav: "즐겨찾기", history: "추천 기록", cafeteria: "오늘의 학식", feedback: "의견·오류 보내기" };
 
   return (
     <main className={`relative isolate min-h-screen flex flex-col ${step === "home" ? "" : "bg-background bg-[radial-gradient(ellipse_at_top,#F2E8D8_0%,transparent_60%)]"}`}>
@@ -1214,6 +1219,7 @@ export default function SuraPick() {
         {step === "dex" && <DexScreen />}
         {step === "fav" && <FavScreen favs={favs} onChange={() => setFavs(loadFavs())} onGoDex={() => setStep("dex")} />}
         {step === "cafeteria" && <CafeteriaScreen />}
+        {step === "feedback" && <FeedbackScreen version={APP_VERSION} />}
         {step === "history" && <HistoryScreen items={history} onClear={() => { clearHistory(); setHistory([]); }} onStart={() => handleStart("menu")} />}
         {step === "input" && (
           <>
