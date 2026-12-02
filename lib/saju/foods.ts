@@ -11,6 +11,8 @@ export interface FoodItem {
   weatherBonus: WeatherType[];
   /** 더 어울리는 끼니. 없으면 점심·저녁 모두 무난 */
   meal?: Meal;
+  /** 제철 달(1~12). 있으면 이 달에만 추천한다 (예: 굴보쌈 11~2월). 없으면 사계절 */
+  months?: number[];
 }
 
 export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
@@ -20,28 +22,23 @@ export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
     { name: "청국장", image: "/images/food/cheonggukjang.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
     { name: "보쌈", image: "/images/food/bossam.webp", weatherBonus: ["cold", "cloudy", "rainy"], meal: "dinner" },
     { name: "콩나물국밥", image: "/images/food/kongnamulgukbap.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "lunch" },
-    { name: "나물밥", image: "/images/food/namulbap.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
     { name: "쌈밥", image: "/images/food/ssambap.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
     { name: "잡채", image: "/images/food/japchae.webp", weatherBonus: ["sunny", "cloudy"] },
-    { name: "두부조림", image: "/images/food/dubujorim.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
     { name: "육개장", image: "/images/food/yukgaejang.webp", weatherBonus: ["cold", "rainy"] },
-    { name: "파전", image: "/images/food/pajeon.webp", weatherBonus: ["rainy", "cloudy"], meal: "dinner" },
-    { name: "도토리묵", image: "/images/food/dotorimuk.webp", weatherBonus: ["hot", "sunny"] },
-    { name: "시금치나물", image: "/images/food/sigeumchi.webp", weatherBonus: ["sunny", "cloudy"] },
-    { name: "잡곡밥", image: "/images/food/japgokbap.webp", weatherBonus: ["sunny", "cloudy", "cold"] },
     { name: "미역국", image: "/images/food/miyeokguk.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
     { name: "우거지국", image: "/images/food/ugeojiguk.webp", weatherBonus: ["cold", "rainy"] },
     { name: "백반", image: "/images/food/baekban.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
-    { name: "솥밥", image: "/images/food/sotbap.webp", weatherBonus: ["cold", "cloudy"] },
+    { name: "돌솥밥", image: "/images/food/sotbap.webp", weatherBonus: ["cold", "cloudy"] },
     // 양식
-    { name: "시저샐러드", image: "/images/food/caesarsalad.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
     { name: "리조또", image: "/images/food/risotto.webp", weatherBonus: ["cold", "cloudy"] },
     // 일식
     { name: "소바", image: "/images/food/soba.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
-    { name: "오니기리", image: "/images/food/onigiri.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
     // 중식
-    { name: "딤섬", image: "/images/food/dimsum.webp", weatherBonus: ["sunny", "cloudy"] },
-    { name: "죽", image: "/images/food/congee.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "lunch" },
+    { name: "죽", image: "/images/food/jeonbokjuk.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "lunch" },
+    // 12/3 추가
+    { name: "쌀국수", image: "/images/food/ssalguksu.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "lunch" },
+    { name: "샤브샤브", image: "/images/food/shabushabu.webp", weatherBonus: ["cold", "cloudy"], meal: "dinner" },
+    { name: "샌드위치", image: "/images/food/sandwich.webp", weatherBonus: ["sunny", "hot"], meal: "lunch" },
   ],
   FIRE: [
     { name: "마라탕", image: "/images/food/maratang.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
@@ -57,28 +54,32 @@ export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
     { name: "감자탕", image: "/images/food/gamjatang.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "dinner" },
     { name: "짬뽕", image: "/images/food/jjamppong.webp", weatherBonus: ["cold", "rainy"], meal: "lunch" },
     { name: "오징어볶음", image: "/images/food/ojingeobokkeum.webp", weatherBonus: ["sunny", "cloudy"] },
-    { name: "낙지볶음", image: "/images/food/nakjibokkeum.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
     { name: "곱창", image: "/images/food/gopchang.webp", weatherBonus: ["cold", "rainy"], meal: "dinner" },
     { name: "아귀찜", image: "/images/food/agujjim.webp", weatherBonus: ["cold", "rainy"], meal: "dinner" },
     { name: "해장국", image: "/images/food/haejangguk.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
-    { name: "김치전", image: "/images/food/kimchijeon.webp", weatherBonus: ["rainy", "cloudy"], meal: "dinner" },
-    { name: "빈대떡", image: "/images/food/bindaetteok.webp", weatherBonus: ["rainy", "cloudy"], meal: "dinner" },
-    { name: "양념게장", image: "/images/food/yangnyeomgejang.webp", weatherBonus: ["hot", "sunny"], meal: "dinner" },
     // 양식
     { name: "스테이크", image: "/images/food/steak.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
     { name: "토마토파스타", image: "/images/food/pasta.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
     // 일식
     { name: "라멘", image: "/images/food/ramen.webp", weatherBonus: ["cold", "rainy"], meal: "lunch" },
-    { name: "카레라이스", image: "/images/food/curry.webp", weatherBonus: ["sunny", "cloudy", "rainy"], meal: "lunch" },
+    { name: "커리", image: "/images/food/curry.webp", weatherBonus: ["sunny", "cloudy", "rainy"], meal: "lunch" },
     { name: "오코노미야키", image: "/images/food/okonomiyaki.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
     // 중식
     { name: "마파두부", image: "/images/food/mapo.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
     { name: "깐풍기", image: "/images/food/kkanpunggi.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
     { name: "훠궈", image: "/images/food/hotpot.webp", weatherBonus: ["cold", "rainy"], meal: "dinner" },
+    // 12/3 추가
+    { name: "김치찜", image: "/images/food/kimchijjim.webp", weatherBonus: ["cold", "rainy"] },
+    { name: "쭈꾸미볶음", image: "/images/food/jjukkumibokkeum.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
+    { name: "마라샹궈", image: "/images/food/maraxiangguo.webp", weatherBonus: ["cold", "cloudy"] },
+    { name: "순대볶음", image: "/images/food/sundaebokkeum.webp", weatherBonus: ["cloudy", "rainy"], meal: "dinner" },
+    { name: "오리주물럭", image: "/images/food/orijumulleok.webp", weatherBonus: ["cold", "cloudy"], meal: "dinner" },
+    { name: "닭발", image: "/images/food/dakbal.webp", weatherBonus: ["rainy", "cloudy"], meal: "dinner" },
+    { name: "낙곱새", image: "/images/food/nakgopsae.webp", weatherBonus: ["cold", "cloudy"] },
   ],
   EARTH: [
     { name: "된장찌개", image: "/images/food/doenjangjjigae.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
-    { name: "소고기덮밥", image: "/images/food/beefbowl.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
+    { name: "덮밥", image: "/images/food/beefbowl.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
     { name: "김치볶음밥", image: "/images/food/kimchibokkeumbap.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
     { name: "설렁탕", image: "/images/food/seolleongtang.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
     { name: "수제비", image: "/images/food/sujebi.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "lunch" },
@@ -91,9 +92,6 @@ export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
     { name: "돼지국밥", image: "/images/food/dwaejigukbap.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
     { name: "순대국밥", image: "/images/food/sundaegukbap.webp", weatherBonus: ["cold", "rainy"] },
     { name: "갈비찜", image: "/images/food/galbijjim.webp", weatherBonus: ["cold", "cloudy"] },
-    { name: "전복죽", image: "/images/food/jeonbokjuk.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "lunch" },
-    { name: "호박죽", image: "/images/food/hobakjuk.webp", weatherBonus: ["cold", "cloudy"], meal: "lunch" },
-    { name: "팥죽", image: "/images/food/patjuk.webp", weatherBonus: ["cold", "cloudy"], meal: "lunch" },
     { name: "추어탕", image: "/images/food/chuotang.webp", weatherBonus: ["cold", "rainy"] },
     // 양식
     { name: "햄버거", image: "/images/food/hamburger.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
@@ -105,6 +103,11 @@ export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
     // 중식
     { name: "볶음밥", image: "/images/food/chahan.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
     { name: "만두", image: "/images/food/jiaozi.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
+    // 12/3 추가
+    { name: "갈비탕", image: "/images/food/galbitang.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "함박스테이크", image: "/images/food/hambakstake.webp", weatherBonus: ["sunny", "cloudy"] },
+    { name: "토스트", image: "/images/food/toast.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
+    { name: "밥버거", image: "/images/food/bapburger.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
   ],
   METAL: [
     { name: "돈까스", image: "/images/food/donkatsu.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
@@ -120,21 +123,24 @@ export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
     { name: "찜닭", image: "/images/food/jjimdak.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
     { name: "떡갈비", image: "/images/food/tteokgalbi.webp", weatherBonus: ["sunny", "cloudy"] },
     { name: "생선조림", image: "/images/food/saengseon.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
-    { name: "볶음김밥", image: "/images/food/boeumgimbap.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
     { name: "닭꼬치", image: "/images/food/dakkochi.webp", weatherBonus: ["sunny", "cloudy"] },
     { name: "막창", image: "/images/food/makchang.webp", weatherBonus: ["cold", "rainy"], meal: "dinner" },
-    { name: "황태구이", image: "/images/food/hwangtae.webp", weatherBonus: ["cold", "cloudy"] },
     { name: "튀김", image: "/images/food/twikim.webp", weatherBonus: ["rainy", "cloudy"] },
     { name: "모듬전", image: "/images/food/modeumjeon.webp", weatherBonus: ["rainy", "cloudy"], meal: "dinner" },
     { name: "장어구이", image: "/images/food/jangeo.webp", weatherBonus: ["hot", "sunny"], meal: "dinner" },
     // 양식
     { name: "피자", image: "/images/food/pizza.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
-    { name: "그릴치킨", image: "/images/food/grilledchicken.webp", weatherBonus: ["sunny", "cloudy", "hot"] },
     // 일식
     { name: "야키토리", image: "/images/food/yakitori.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
     { name: "타코야키", image: "/images/food/takoyaki.webp", weatherBonus: ["sunny", "cloudy"] },
     // 중식
     { name: "꿔바로우", image: "/images/food/ganpung.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
+    // 12/3 추가
+    { name: "텐동", image: "/images/food/tendon.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
+    { name: "양꼬치", image: "/images/food/yangkkochi.webp", weatherBonus: ["cold", "cloudy"], meal: "dinner" },
+    { name: "육회", image: "/images/food/yukhoe.webp", weatherBonus: ["hot", "sunny"], meal: "dinner" },
+    { name: "간장치킨", image: "/images/food/ganjangchicken.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
+    { name: "소고기구이", image: "/images/food/sogogigui.webp", weatherBonus: ["sunny", "cloudy", "cold"], meal: "dinner" },
   ],
   WATER: [
     { name: "냉면", image: "/images/food/naengmyeon.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
@@ -143,29 +149,56 @@ export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
     { name: "초밥", image: "/images/food/sushi.webp", weatherBonus: ["hot", "sunny", "cloudy"] },
     { name: "회덮밥", image: "/images/food/hoedeopbap.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
     { name: "막국수", image: "/images/food/makguksu.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
-    { name: "빙수", image: "/images/food/bingsu.webp", weatherBonus: ["hot", "sunny"] },
-    { name: "콩국수", image: "/images/food/kongguksu.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
-    { name: "밀면", image: "/images/food/milmyeon.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
+    { name: "빙수", image: "/images/food/bingsu.webp", weatherBonus: ["hot", "sunny"], months: [5, 6, 7, 8, 9] },
+    { name: "콩국수", image: "/images/food/kongguksu.webp", weatherBonus: ["hot", "sunny"], meal: "lunch", months: [6, 7, 8] },
     { name: "비빔냉면", image: "/images/food/bibimnaengmyeon.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
-    { name: "계란찜", image: "/images/food/gyeranjjim.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
-    { name: "해물파전", image: "/images/food/haemulpajeon.webp", weatherBonus: ["rainy", "cloudy"], meal: "dinner" },
-    { name: "꽃게탕", image: "/images/food/kkotgetang.webp", weatherBonus: ["cold", "rainy"], meal: "dinner" },
+    { name: "꽃게탕", image: "/images/food/kkotgetang.webp", weatherBonus: ["cold", "rainy"], meal: "dinner", months: [3, 4, 5, 6, 9, 10, 11] },
     { name: "조개탕", image: "/images/food/jogaetang.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "dinner" },
     { name: "골뱅이무침", image: "/images/food/golbaengi.webp", weatherBonus: ["hot", "sunny"], meal: "dinner" },
-    { name: "꼬막", image: "/images/food/kkomak.webp", weatherBonus: ["cold", "cloudy"], meal: "dinner" },
-    { name: "간장게장", image: "/images/food/rawcrab.webp", weatherBonus: ["hot", "sunny"] },
+    { name: "꼬막", image: "/images/food/kkomak.webp", weatherBonus: ["cold", "cloudy"], meal: "dinner", months: [11, 12, 1, 2, 3] },
+    { name: "게장", image: "/images/food/rawcrab.webp", weatherBonus: ["hot", "sunny"] },
     { name: "어묵탕", image: "/images/food/eomuk.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "dinner" },
-    { name: "굴보쌈", image: "/images/food/bossamseat.webp", weatherBonus: ["cold", "cloudy"], meal: "dinner" },
+    { name: "굴보쌈", image: "/images/food/bossamseat.webp", weatherBonus: ["cold", "cloudy"], meal: "dinner", months: [11, 12, 1, 2] },
     // 양식
     { name: "크림파스타", image: "/images/food/creamspag.webp", weatherBonus: ["cold", "cloudy"], meal: "lunch" },
-    { name: "연어포케", image: "/images/food/salmonbowl.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
+    { name: "포케", image: "/images/food/salmonbowl.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
     // 일식
-    { name: "사시미", image: "/images/food/sashimi.webp", weatherBonus: ["hot", "sunny"], meal: "dinner" },
     { name: "우동", image: "/images/food/udon.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "lunch" },
-    { name: "야키소바", image: "/images/food/yakisoba.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
     // 중식
+    // 12/3 추가
+    { name: "잔치국수", image: "/images/food/janchiguksu.webp", weatherBonus: ["cloudy", "rainy", "cold"], meal: "lunch" },
+    { name: "쫄면", image: "/images/food/jjolmyeon.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
+    { name: "물회", image: "/images/food/mulhoe.webp", weatherBonus: ["hot", "sunny"], months: [6, 7, 8, 9] },
+    { name: "동태찌개", image: "/images/food/dongtaejjigae.webp", weatherBonus: ["cold", "rainy"] },
+    { name: "광어회", image: "/images/food/gwangeohoe.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
+    { name: "참치회", image: "/images/food/chamchihoe.webp", weatherBonus: ["sunny", "cloudy"], meal: "dinner" },
+    { name: "방어회", image: "/images/food/bangeohoe.webp", weatherBonus: ["cold", "cloudy"], meal: "dinner", months: [11, 12, 1, 2] },
+    { name: "홍어삼합", image: "/images/food/hongeosamhap.webp", weatherBonus: ["cloudy", "cold"], meal: "dinner" },
+    { name: "알탕", image: "/images/food/altang.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "매운탕", image: "/images/food/maeuntang.webp", weatherBonus: ["cold", "rainy", "cloudy"], meal: "dinner" },
+  ],
+};
+
+// 지역 전용 — 그 지역(regional.ts SPECIALTIES)에 있을 때만 추천 풀에 들어간다. 평소 목록·음식 사주풀이에는 안 나온다.
+export const REGIONAL_FOOD_DATA: Record<Ohang, FoodItem[]> = {
+  WOOD: [
+    { name: "육회비빔밥", image: "/images/food/yukhoebibimbap.webp", weatherBonus: ["sunny", "hot"], meal: "lunch" },
+  ],
+  FIRE: [
+    { name: "짬뽕순두부", image: "/images/food/jjamppongsundubu.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "물닭갈비", image: "/images/food/muldakgalbi.webp", weatherBonus: ["cold", "rainy"], meal: "dinner" },
+  ],
+  EARTH: [
+    { name: "나주곰탕", image: "/images/food/najugomtang.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "고기국수", image: "/images/food/gogiguksu.webp", weatherBonus: ["cold", "cloudy", "rainy"], meal: "lunch" },
+  ],
+  METAL: [
+  ],
+  WATER: [
+    { name: "장칼국수", image: "/images/food/jangkalguksu.webp", weatherBonus: ["cold", "rainy"], meal: "lunch" },
+    { name: "밀면", image: "/images/food/milmyeon.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
   ],
 };
 
 export const ALL_FOODS: FoodItem[] = Object.values(FOOD_DATA).flat();
-export const FOOD_IMAGE_BY_NAME: Record<string, string> = Object.fromEntries(ALL_FOODS.map((f) => [f.name, f.image]));
+export const FOOD_IMAGE_BY_NAME: Record<string, string> = Object.fromEntries([...ALL_FOODS, ...Object.values(REGIONAL_FOOD_DATA).flat()].map((f) => [f.name, f.image]));

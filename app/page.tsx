@@ -7,12 +7,12 @@ import Image from "next/image";
 import html2canvas from "html2canvas";
 import NearbyPlaces from "@/components/NearbyPlaces";
 import AdBanner from "@/components/AdBanner";
-import { House, ChevronLeft, ChevronRight, Soup, CalendarDays, ScrollText, Star, Clock, UtensilsCrossed, MessageSquareText } from "lucide-react";
+import { House, ChevronLeft, ChevronRight, Soup, CalendarDays, ScrollText, Star, Clock, UtensilsCrossed, MessageSquareText, ThumbsUp, ThumbsDown } from "lucide-react";
 import CafeteriaScreen from "@/components/Cafeteria";
 import FeedbackScreen from "@/components/Feedback";
 import { jeolgiOn, jeolgiStartThisYear, type Jeolgi } from "@/lib/season";
 import { TabBar, DexScreen, FavScreen, HistoryScreen, MyScreen, type Tab } from "@/components/HubScreens";
-import { addHistory, clearHistory, clearProfile, isFav, loadFavs, loadHistory, loadProfile, pushRecent, readRecent, saveProfile, toggleFav, type FavItem, type HistoryItem, type Profile } from "@/lib/storage";
+import { addHistory, clearHistory, clearProfile, loadFavs, loadHistory, loadPrefs, loadProfile, pushRecent, readRecent, saveProfile, togglePref, type FavItem, type HistoryItem, type Pref, type Profile } from "@/lib/storage";
 import { OHANG_HEX, OHANG_HANJA, OHANG_LABEL, OHANG_ORDER, type OhangKey } from "@/lib/ohang-ui";
 import { FortunePick, FortuneView } from "@/components/Fortune";
 import { computeFortunes, type FortuneKey } from "@/lib/saju/fortune";
@@ -558,6 +558,7 @@ interface SajuResult {
     desc: string;
   };
   memeComment: string;
+  comments?: string[]; // 후보별 한마디 (예전 응답엔 없음)
 }
 
 function Pillars({ saju }: { saju: SajuResult["saju"] }) {
@@ -695,18 +696,19 @@ function SajuScreen({ result, cats, onShowMenu, onRestart, onEditInfo }: { resul
   );
 }
 
-function FavButton({ item }: { item: FavItem }) {
-  const [on, setOn] = useState(false);
-  React.useEffect(() => { setOn(isFav(item.food)); }, [item.food]);
+// 좋아요/싫어요 — 기기에 저장해 다음 추천부터 개인 맞춤 점수로 쓴다 (scoring.ts preference)
+function PrefButtons({ food }: { food: string }) {
+  const [v, setV] = useState<Pref | 0>(0);
+  React.useEffect(() => { setV(loadPrefs()[food] ?? 0); }, [food]);
+  const btn = (on: boolean) => `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-4 max-[360px]:px-3 py-2 text-sm font-bold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-input text-foreground"}`;
   return (
-    <div className="flex justify-end mt-2.5">
-      <button
-        type="button"
-        aria-pressed={on}
-        onClick={() => setOn(toggleFav(item))}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-input text-foreground"}`}
-      >
-        <Star className="size-4" fill={on ? "currentColor" : "none"} aria-hidden /> {on ? "즐겨찾기에 담음" : "즐겨찾기에 담기"}
+    <div className="flex items-center justify-between mt-2.5">
+      <button type="button" aria-pressed={v === -1} onClick={() => setV(togglePref(food, -1))} className={btn(v === -1)}>
+        <ThumbsDown className="size-4" fill={v === -1 ? "currentColor" : "none"} aria-hidden /> 별로예요
+      </button>
+      <span className="px-2 text-center text-[12px] text-muted-foreground break-keep max-[360px]:hidden">다음 추천에 반영하옵니다</span>
+      <button type="button" aria-pressed={v === 1} onClick={() => setV(togglePref(food, 1))} className={btn(v === 1)}>
+        <ThumbsUp className="size-4" fill={v === 1 ? "currentColor" : "none"} aria-hidden /> 좋아요
       </button>
     </div>
   );
@@ -861,7 +863,7 @@ function ResultScreen({
             <p className="font-serif font-bold text-[15px] text-[#8E2D2C]">오날의 한마디</p>
           </div>
           <p className="text-[#241D1A] text-[15px] leading-[1.75] text-left break-keep">
-            {pick === 0 ? result.memeComment : result.memeComment.split(result.selectedFood.name).join(food.name)}
+            {result.comments?.[pick % candidates.length] ?? (pick === 0 ? result.memeComment : result.memeComment.split(result.selectedFood.name).join(food.name))}
           </p>
         </div>
 
@@ -870,7 +872,7 @@ function ResultScreen({
         </div>
       </div>
 
-      <FavButton item={{ food: food.name, image: food.image, ohang: result.dominantOhang as OhangKey }} />
+      <PrefButtons food={food.name} />
 
       {/* 다른 후보 — 썸네일로 바로 고른다 */}
       {candidates.length > 1 && (
@@ -1124,7 +1126,10 @@ export default function SuraPick() {
           ...data,
           weather: currentWeather,
           recent: readRecent(),
+          prefs: loadPrefs(),
           nowHour: new Date().getHours(),
+          // 지역 명물용 — 동네 수준(소수 둘째 자리, 약 1km)으로만 보낸다
+          loc: loc ? { lat: Math.round(loc.lat * 100) / 100, lon: Math.round(loc.lon * 100) / 100 } : null,
         }),
       });
 

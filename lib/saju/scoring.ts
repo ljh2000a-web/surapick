@@ -8,14 +8,15 @@
 import type { Ohang } from "./engine";
 import type { FoodItem, WeatherType } from "./foods";
 
-export type FactorKey = "weather" | "timeOfDay" | "season" | "preference" | "history" | "repeat";
+export type FactorKey = "weather" | "timeOfDay" | "region" | "season" | "preference" | "history" | "repeat";
 
 /** 요소별 비중. 0 = 사용 안 함(데이터 준비 전). 운영 중 이 값만 조정한다. */
 export const WEIGHTS: Record<FactorKey, number> = {
   weather: 9, // 현재 날씨와 맞는 음식 (지금 유일하게 켜져 있는 환경 요소)
   timeOfDay: 6, // 점심(10~15시)·저녁(16~22시)에 더 어울리는 음식 (foods.ts 의 meal 태그)
+  region: 4, // 지금 있는 지역의 명물 — 살짝만 (날씨 9·시간대 6보다 작게) (regional.ts, 위치 허용 시)
   season: 0, // 계절 — 음식 데이터에 계절 태그 추가 후 활성화
-  preference: 0, // 사용자 취향(좋아요/싫어요) — 회원·피드백 저장 후 활성화
+  preference: 10, // 좋아요(+0.5 → +5, 날씨보다 작게)·싫어요(-1 → -10, 거의 안 나옴). 결과 화면 버튼, 기기에 저장
   history: 0, // 과거 실제 선택 패턴(국물류 선호 등) — 이력 저장 후 활성화
   repeat: 8, // 최근 추천된 메뉴 반복 방지 (기기에 저장된 최근 기록 기준)
 };
@@ -29,11 +30,13 @@ export interface ScoringContext {
   weather: WeatherType;
   /** 0~23. 사용자 기기 기준 현재 시각 (시간대 요소용) */
   hour: number;
-  /** 1~12. 계절 요소용 (지금은 비중 0) */
+  /** 1~12, 한국 시각. 제철 음식 거르기(recommend)와 계절 요소(지금은 비중 0)에 쓴다 */
   month: number;
   /** 최근 추천받은 음식 이름들 (최신순). 반복 방지 요소가 사용한다. */
   recentFoods: string[];
-  /** 2단계: 좋아요/싫어요 누적 (음식명 → -1~1) */
+  /** 지금 있는 지역의 명물 음식 이름 (위치를 모르면 빈 배열) */
+  localFoods?: string[];
+  /** 좋아요/싫어요 (음식명 → 좋아요 0.5, 싫어요 -1) */
   preferences?: Record<string, number>;
   /** 2단계: 실제 선택 이력에서 추출한 성향 (태그 → -1~1) */
   historyBias?: Record<string, number>;
@@ -71,6 +74,11 @@ export const FACTORS: Factor[] = [
       if (!now || !food.meal) return 0;
       return food.meal === now ? 1 : -1;
     },
+  },
+  {
+    key: "region",
+    label: "지역 명물",
+    score: (food, ctx) => (ctx.localFoods?.includes(food.name) ? 1 : 0),
   },
   {
     key: "season",

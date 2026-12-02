@@ -2,9 +2,10 @@ import { analyze, SajuInputError, type BirthInput } from "@/lib/saju/engine";
 import { buildComment, OHANG_DATA } from "@/lib/saju/comments";
 import { recommend } from "@/lib/saju/recommend";
 import { activeFactors } from "@/lib/saju/scoring";
+import { regionAt, specialtiesIn, specialtyOf } from "@/lib/saju/regional";
+import { searchPlaces } from "@/lib/places/search";
 import type { WeatherType } from "@/lib/saju/foods";
 
-const WEATHER_KO: Record<WeatherType, string> = { sunny: "맑은", cloudy: "흐린", rainy: "비 오는", hot: "더운", cold: "추운" };
 const WEATHER_TYPES: WeatherType[] = ["sunny", "cloudy", "rainy", "hot", "cold"];
 
 function toInt(v: unknown): number | null {
@@ -50,41 +51,55 @@ export async function POST(request: Request) {
     ? (body.recent as unknown[]).filter((v): v is string => typeof v === "string").slice(0, 20)
     : [];
 
+  // 좋아요(1)/싫어요(-1) → 취향 점수. 좋아요는 살짝(+0.5), 싫어요는 거의 안 나오게(-1)
+  const preferences: Record<string, number> = {};
+  if (body.prefs && typeof body.prefs === "object") {
+    for (const [k, v] of Object.entries(body.prefs as Record<string, unknown>).slice(0, 300)) {
+      if (k.length <= 20 && (v === 1 || v === -1)) preferences[k] = v === 1 ? 0.5 : -1;
+    }
+  }
+
   // 시간대 요소는 사용자 기기의 현재 시각으로 본다 (서버는 UTC). 값이 없거나 이상하면 한국 시각
   const nowHour = Number.isInteger(body.nowHour) && (body.nowHour as number) >= 0 && (body.nowHour as number) <= 23
     ? (body.nowHour as number)
     : Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+
+  // 위치(선택) → 행정구역 → 지역 명물. 좌표가 이상하거나 모르면 지역 요소만 빠진다
+  const locIn = (body.loc ?? null) as { lat?: unknown; lon?: unknown } | null;
+  const lat = Number(locIn?.lat), lon = Number(locIn?.lon);
+  const hasLoc = !!locIn && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+  const region = hasLoc ? await regionAt(lat, lon) : null;
+  const localFoods = specialtiesIn(region).flatMap((s) => s.foods);
 
   const input: BirthInput = { calendar, year, month, day, hour: hourRaw, leapMonth };
 
   try {
     const a = analyze(input);
     const now = new Date();
-    const candidates = recommend(
+    const ranked = recommend(
       {
         lacking: a.lacking,
         weather: weatherType,
         hour: nowHour,
-        month: now.getMonth() + 1,
+        month: Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", month: "numeric" }).format(now)), // 서버는 UTC
         recentFoods,
+        preferences,
+        localFoods,
       },
       a.seed,
-      3,
+      12,
     );
+    const candidates = hasLoc ? await nearbyOnly(ranked, lat, lon) : ranked.slice(0, 3);
     const selectedFood = candidates[0];
     const ohangInfo = OHANG_DATA[a.lacking];
-    const memeComment = buildComment(
-      {
-        name,
-        lacking: a.lacking,
-        dayMasterHangul: a.dayMaster.hangul,
-        dayMasterHanja: a.dayMaster.gan,
-        todayPillar: a.today.dayPillar.hangul,
-        foodName: selectedFood.name,
-        weatherKorean: WEATHER_KO[weatherType],
-      },
-      a.seed,
+    // 후보마다 한마디 — 2·3번째 음식을 골라도 그 음식·지역에 맞는 말이 나오게
+    const comments = candidates.map((cand, k) =>
+      buildComment(
+        { name, lacking: a.lacking, todayPillar: a.today.dayPillar.hangul, foodName: cand.name, weather: weatherType, hour: nowHour, region: specialtyOf(region, cand.name) },
+        a.seed + k,
+      ),
     );
+    const memeComment = comments[0];
 
     return Response.json({
       success: true,
@@ -125,6 +140,7 @@ export async function POST(request: Request) {
         factors: activeFactors(),
         weather,
         memeComment,
+        comments,
       },
     });
   } catch (e) {
@@ -134,4 +150,18 @@ export async function POST(request: Request) {
     console.error("Saju API Error:", e);
     return Response.json({ success: false, error: "서버 오류가 발생했나이다." }, { status: 500 });
   }
+}
+
+// 위치를 알면 반경 2km 안에 파는 곳이 하나도 없는 음식은 뺀다. 추천 순서대로 3개씩 확인해 3개를 채운다.
+// 카카오 키가 없거나 검색이 실패한 음식은 "있다"로 본다(추천이 비면 안 되므로). 다 없으면 원래 상위 3개.
+async function nearbyOnly<T extends { name: string }>(ranked: T[], lat: number, lon: number): Promise<T[]> {
+  const key = process.env.KAKAO_REST_API_KEY;
+  if (!key) return ranked.slice(0, 3);
+  const out: T[] = [];
+  for (let i = 0; i < ranked.length && out.length < 3; i += 3) {
+    const batch = ranked.slice(i, i + 3);
+    const ok = await Promise.all(batch.map((c) => searchPlaces(key, c.name, lat, lon).then((p) => p.length > 0, () => true)));
+    batch.forEach((c, k) => ok[k] && out.length < 3 && out.push(c));
+  }
+  return out.length ? out : ranked.slice(0, 3);
 }

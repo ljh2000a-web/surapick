@@ -54,7 +54,8 @@ components/
 lib/
   places/foodSearch.ts  음식별 식당 검색 사양(검색어·인정 업종·제외어) — "칼국수에 쌀국수집" 같은 오검색 방지
   saju/engine.ts        만세력 계산 · 오행 점수 · 오늘 일진 · 시드
-  saju/foods.ts         음식 145종 (오행 × 날씨 태그) — 음식 추가는 여기
+  saju/foods.ts         음식 131종 + 지역 전용 7종 (오행 × 날씨·끼니·제철 달) — 음식 추가는 여기
+  saju/regional.ts      지역 명물 표 (좌표→시·군·구, 추천 가점·한마디·지역 전용 음식)
   saju/comments.ts      궁녀 해설 템플릿 — 문구 수정은 여기
   saju/scoring.ts       추천 요소·비중(WEIGHTS) — 추천 기준 조정은 여기 숫자만
   saju/recommend.ts     후보 3개 선택 (scoring 사용)

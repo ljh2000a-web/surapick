@@ -1,7 +1,7 @@
 // 추천 — 오늘 채울 오행의 음식 풀에서 요소별 가중치(scoring.ts)로 후보 N개를 뽑는다.
 // 같은 사람·같은 날·같은 최근기록이면 항상 같은 순서(시드 고정).
 import { type Ohang, seededRandom } from "./engine";
-import { FOOD_DATA } from "./foods";
+import { FOOD_DATA, REGIONAL_FOOD_DATA, type FoodItem } from "./foods";
 import { scoreFood, type FactorKey, type ScoringContext } from "./scoring";
 
 export interface Candidate {
@@ -14,7 +14,15 @@ export interface Candidate {
 
 export function recommend(ctx: ScoringContext, seed: number, count = 3): Candidate[] {
   const rnd = seededRandom(seed);
-  const pool = FOOD_DATA[ctx.lacking].map((f) => ({ f, s: scoreFood(f, ctx) }));
+  // 사주(오행)가 먼저: 지역 전용 음식은 오늘 채울 오행 것 중, 그 지역에 있을 때만 한 개만 풀에 더한다.
+  // 자주 나오지 않게 지역 가점은 주지 않는다(이미 그 지역에서만 나오므로).
+  const inSeason = (f: FoodItem) => !f.months || f.months.includes(ctx.month); // 제철이 아니면 뺀다
+  const local = REGIONAL_FOOD_DATA[ctx.lacking].filter((f) => inSeason(f) && ctx.localFoods?.includes(f.name));
+  const extra = local.length ? [local[Math.floor(rnd() * local.length)]] : [];
+  const pool = [
+    ...FOOD_DATA[ctx.lacking].filter(inSeason).map((f) => ({ f, s: scoreFood(f, ctx) })),
+    ...extra.map((f) => ({ f, s: scoreFood(f, { ...ctx, localFoods: [] }) })),
+  ];
   const out: Candidate[] = [];
   while (out.length < count && pool.length) {
     const total = pool.reduce((sum, p) => sum + p.s.weight, 0);

@@ -1,4 +1,4 @@
-// 기기 저장 — 내 정보·추천 기록·즐겨찾기. 이 브라우저(휴대폰)에만 남고 서버로 가지 않는다.
+// 기기 저장 — 내 정보·추천 기록·즐겨찾기·좋아요/싫어요. 이 브라우저(휴대폰)에만 남고 서버로 가지 않는다.
 // shortcut: localStorage 라 기기를 바꾸면 사라짐, 회원 기능이 생기면 서버 저장으로 옮긴다.
 
 import { OHANG_ORDER, type OhangKey as Ohang } from "./ohang-ui";
@@ -28,7 +28,7 @@ export interface FavItem {
   ohang: Ohang;
 }
 
-const K = { profile: "surapick.profile", history: "surapick.history", favs: "surapick.favs", recent: "surapick.recent" };
+const K = { profile: "surapick.profile", history: "surapick.history", favs: "surapick.favs", recent: "surapick.recent", prefs: "surapick.prefs" };
 const RECENT_MAX = 20;
 const HISTORY_MAX = 50;
 
@@ -95,4 +95,21 @@ export function toggleFav(item: FavItem): boolean {
   const on = favs.some((f) => f.food === item.food);
   write(K.favs, on ? favs.filter((f) => f.food !== item.food) : [item, ...favs]);
   return !on;
+}
+
+/** 음식별 좋아요(1)/싫어요(-1). 추천 요청에 같이 보내 개인 맞춤 점수로 쓴다 */
+export type Pref = 1 | -1;
+export function loadPrefs(): Record<string, Pref> {
+  const o = read<Record<string, unknown>>(K.prefs, {});
+  const out: Record<string, Pref> = {};
+  if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) if (v === 1 || v === -1) out[k] = v;
+  return out;
+}
+/** 같은 걸 다시 누르면 취소(0). 바뀐 뒤 값을 돌려준다 */
+export function togglePref(food: string, v: Pref): Pref | 0 {
+  const prefs = loadPrefs();
+  const next = prefs[food] === v ? 0 : v;
+  if (next) prefs[food] = next; else delete prefs[food];
+  write(K.prefs, prefs);
+  return next;
 }

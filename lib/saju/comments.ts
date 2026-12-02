@@ -1,5 +1,6 @@
-// 궁녀 멘트 — "부족한 기운을 돋운다" 프레임. 톤(궁중 말투 + 밈)은 프로토타입 원본 유지.
+// 오날 멘트 — "부족한 기운을 돋운다" 프레임, 궁중 말투로 짧게.
 import type { Ohang } from "./engine";
+import type { WeatherType } from "./foods";
 
 export const OHANG_DATA: Record<Ohang, { name: string; element: string; emoji: string; hanja: string }> = {
   WOOD: { name: "목(木)", element: "나무", emoji: "🌳", hanja: "木" },
@@ -39,9 +40,11 @@ export const OHANG_TRAITS: Record<Ohang, { nature: string; needs: string; foodRe
 
 
 /** 받침 유무로 조사 선택 — "을/를", "이/가", "은/는", "과/와" */
-export function josa(word: string, pair: "을/를" | "이/가" | "은/는" | "과/와"): string {
+export function josa(word: string, pair: "을/를" | "이/가" | "은/는" | "과/와" | "으로/로"): string {
   const last = word.charCodeAt(word.length - 1);
   const hasBatchim = last >= 0xac00 && last <= 0xd7a3 ? (last - 0xac00) % 28 !== 0 : false;
+  // "으로/로": 받침 없음이나 ㄹ 받침이면 "로"
+  if (pair === "으로/로") return word + (hasBatchim && (last - 0xac00) % 28 !== 8 ? "으로" : "로");
   const [a, b] = pair.split("/");
   return word + (hasBatchim ? a : b);
 }
@@ -49,39 +52,120 @@ export function josa(word: string, pair: "을/를" | "이/가" | "은/는" | "�
 export interface CommentContext {
   name: string;
   lacking: Ohang;
-  dayMasterHangul: string; // 일간 한글 (예: 신)
-  dayMasterHanja: string; // 辛
   todayPillar: string; // 오늘 일진 한글 (예: 갑오)
   foodName: string;
-  weatherKorean: string; // 맑은 / 흐린 / 비 오는 / 더운 / 추운
+  weather: WeatherType;
+  hour: number; // 0~23, 사용자 기기 시각
+  region: { label: string; dish: string } | null; // 이 음식이 지금 지역의 명물이면 지역 이름·본고장 이름
 }
 
+type FoodKind = "coldNoodle" | "raw" | "porridge" | "fried" | "noodle" | "soup" | "braised" | "grill" | "pancake" | "rice" | "other";
+
+/** 음식 이름으로 대략의 종류를 가린다 (순서 중요: 탕수육은 튀김, 갈비찜은 찜) */
+export function foodKind(n: string): FoodKind {
+  if (/^육회비빔밥$/.test(n)) return "rice";
+  if (/회|초밥|포케|삼합/.test(n)) return "raw";
+  if (/죽$/.test(n)) return "porridge";
+  if (/치킨|튀김|까스|강정|탕수육|깐풍기|꿔바로우|카츠|피쉬/.test(n)) return "fried";
+  if (/순두부|물닭갈비/.test(n)) return "soup";
+  if (/냉면|막국수|콩국수|밀면|쫄면|^소바$/.test(n)) return "coldNoodle";
+  if (/면|국수|라멘|라면|우동|소바|파스타|짬뽕|수제비/.test(n)) return "noodle";
+  if (/찜/.test(n)) return "braised";
+  if (/탕|국$|국밥|찌개|훠궈|샤브|스튜|육개장|청국장/.test(n)) return "soup";
+  if (/구이|갈비|삼겹살|곱창|막창|불고기|꼬치|야키토리|스테이크|족발|보쌈|차슈/.test(n)) return "grill";
+  if (/전$/.test(n)) return "pancake";
+  if (/밥|동$|비빔|백반|카레|커리|리조또|필라프|오므라이스/.test(n)) return "rice";
+  return "other";
+}
+
+const OHANG_LINE: Record<Ohang, ((c: CommentContext) => string)[]> = {
+  WOOD: [
+    (c) => `${c.name} 나리, 오늘은 목(木) 기운이 살짝 모자라옵니다.`,
+    (c) => `오늘 일진 ${c.todayPillar}, 나리께는 싱그러운 목(木) 기운이 필요하옵니다.`,
+    (c) => `${c.name} 나리, 푸른 목(木) 기운을 채워 기지개를 켤 날이옵니다.`,
+  ],
+  FIRE: [
+    (c) => `${c.name} 나리, 오늘은 화(火) 기운이 식어 있사옵니다.`,
+    (c) => `오늘 일진 ${c.todayPillar}, 나리께는 따끈한 화(火) 기운이 필요하옵니다.`,
+    (c) => `${c.name} 나리, 꺼져 가는 화(火) 기운에 불씨를 지필 날이옵니다.`,
+  ],
+  EARTH: [
+    (c) => `${c.name} 나리, 오늘은 토(土) 기운이 얕사옵니다.`,
+    (c) => `오늘 일진 ${c.todayPillar}, 나리께는 든든한 토(土) 기운이 필요하옵니다.`,
+    (c) => `${c.name} 나리, 흔들리는 중심을 토(土) 기운으로 다질 날이옵니다.`,
+  ],
+  METAL: [
+    (c) => `${c.name} 나리, 오늘은 금(金) 기운이 무뎌져 있사옵니다.`,
+    (c) => `오늘 일진 ${c.todayPillar}, 나리께는 맑고 단단한 금(金) 기운이 필요하옵니다.`,
+    (c) => `${c.name} 나리, 금(金) 기운을 벼려 생각을 또렷하게 할 날이옵니다.`,
+  ],
+  WATER: [
+    (c) => `${c.name} 나리, 오늘은 수(水) 기운이 말라 있사옵니다.`,
+    (c) => `오늘 일진 ${c.todayPillar}, 나리께는 촉촉한 수(水) 기운이 필요하옵니다.`,
+    (c) => `${c.name} 나리, 수(水) 기운으로 마음을 차분히 적실 날이옵니다.`,
+  ],
+};
+
+// 날씨 × 음식 종류. 맞는 칸이 없으면 날씨만 보는 문장을 쓴다
+const PAIR: Partial<Record<WeatherType, Partial<Record<FoodKind, (f: string) => string>>>> = {
+  cold: {
+    soup: (f) => `이리 추운 날엔 ${f}의 뜨끈한 국물이 몸을 데워 주옵니다.`,
+    noodle: (f) => `찬바람 부는 날, 김 오르는 ${josa(f, "이/가")} 제격이옵니다.`,
+    coldNoodle: (f) => `추운 날 먹는 시원한 ${josa(f, "은/는")} 또 다른 별미이옵니다.`,
+    porridge: (f) => `추운 날 따끈한 ${josa(f, "은/는")} 속까지 녹여 주옵니다.`,
+    braised: (f) => `추운 날엔 뭉근히 익힌 ${josa(f, "이/가")} 그만이옵니다.`,
+    grill: (f) => `추운 날, 불 앞에서 지글지글 익는 ${josa(f, "이/가")} 반갑사옵니다.`,
+  },
+  hot: {
+    coldNoodle: (f) => `더위에 지친 날, 시원한 ${josa(f, "이/가")} 입맛을 되살려 주옵니다.`,
+    raw: (f) => `무더운 날엔 산뜻한 ${josa(f, "이/가")} 한결 시원하옵니다.`,
+    soup: (f) => `더운 날 ${josa(f, "은/는")} 이열치열, 땀 한 번 쭉 빼면 개운하옵니다.`,
+    braised: (f) => `더위에 빠진 기운을 ${f}로 든든히 채우시옵소서.`,
+  },
+  rainy: {
+    pancake: (f) => `비 오는 날엔 역시 지글지글 ${josa(f, "이/가")} 당기는 법이옵니다.`,
+    soup: (f) => `빗소리 들으며 먹는 ${f} 국물은 각별하옵니다.`,
+    noodle: (f) => `비 오는 날, 후루룩 ${f}만한 게 없사옵니다.`,
+    coldNoodle: (f) => `눅눅한 날엔 시원한 ${josa(f, "이/가")} 속을 개운하게 해 주옵니다.`,
+    fried: (f) => `빗소리처럼 바삭한 ${josa(f, "이/가")} 잘 어울리옵니다.`,
+  },
+  sunny: {
+    rice: (f) => `볕 좋은 날, 한 그릇 ${josa(f, "이/가")} 산뜻하옵니다.`,
+    coldNoodle: (f) => `볕 좋은 날, 시원한 ${josa(f, "이/가")} 딱 좋사옵니다.`,
+    raw: (f) => `맑은 날엔 깔끔한 ${josa(f, "이/가")} 잘 어울리옵니다.`,
+  },
+  cloudy: {
+    soup: (f) => `흐린 날엔 속을 데워 줄 ${josa(f, "이/가")} 좋사옵니다.`,
+    pancake: (f) => `꾸물꾸물한 날엔 고소한 ${josa(f, "이/가")} 생각나옵니다.`,
+  },
+};
+const WEATHER_ONLY: Record<WeatherType, ((f: string) => string)[]> = {
+  sunny: [(f) => `날도 맑으니 ${josa(f, "으로/로")} 기분까지 환해지시옵소서.`, (f) => `화창한 날, ${josa(f, "이/가")} 입맛을 돋워 주옵니다.`],
+  cloudy: [(f) => `하늘이 흐린 날엔 ${josa(f, "이/가")} 마음을 밝혀 주옵니다.`, (f) => `흐린 날의 헛헛함은 ${josa(f, "이/가")} 채워 드리옵니다.`],
+  rainy: [(f) => `비 오는 날이라 ${f} 한 그릇이 더욱 반갑사옵니다.`, (f) => `궂은 날씨엔 ${f}만한 위로가 없사옵니다.`],
+  hot: [(f) => `더위에 지치지 않게 ${josa(f, "으로/로")} 기운을 챙기시옵소서.`, (f) => `무더운 날, ${josa(f, "이/가")} 힘이 되어 드리옵니다.`],
+  cold: [(f) => `날이 차니 ${josa(f, "으로/로")} 몸을 든든히 데우시옵소서.`, (f) => `추운 날엔 ${josa(f, "이/가")} 더욱 맛나옵니다.`],
+};
+
+const REGION_LINE: ((dish: string, r: string) => string)[] = [
+  (d, r) => `마침 ${r}에 계시니, 본고장 ${josa(d, "을/를")} 맛보셔도 좋겠사옵니다.`,
+  (d, r) => `${r} 하면 ${d}, 들르신 김에 한번 드셔 보시옵소서.`,
+];
+
+function timeLine(hour: number): string[] {
+  if (hour >= 5 && hour < 10) return ["아침이니 속에 부담 없게 천천히 드시옵소서.", "든든한 아침이 하루를 여는 법이옵니다."];
+  if (hour < 16 && hour >= 10) return ["오후를 버틸 점심, 든든히 채우시옵소서.", "점심 한 끼로 오후 기운까지 챙기시옵소서."];
+  if (hour < 22 && hour >= 16) return ["오늘 하루 수고 많으셨사옵니다. 저녁은 넉넉히 드시옵소서.", "하루의 끝, 맛난 저녁으로 마무리하시옵소서."];
+  return ["늦은 시각이니 과하지 않게 드시옵소서.", "밤이 깊었사옵니다. 가볍게 드시고 푹 쉬시옵소서."];
+}
+
+/** "부족한 기운 → (지역 명물 또는 날씨×음식) → 시간대" 세 문장으로 짧게 엮는다. pick 으로 문장을 고른다 */
 export function buildComment(c: CommentContext, pick: number): string {
-  const t = OHANG_TRAITS[c.lacking];
-  const o = OHANG_DATA[c.lacking];
-  const dm = `${c.dayMasterHangul}(${c.dayMasterHanja})`;
-  const templates: Record<Ohang, string[]> = {
-    WOOD: [
-      `${c.name} 나리, 일간 ${dm}의 사주를 펼쳐보니 ${o.name}의 기운이 살짝 모자라옵니다! 오늘 일진 ${c.todayPillar}까지 살피니 나무를 심어야 할 날이로소이다. 목은 ${t.nature}인데, ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨에 ${c.foodName}만한 것이 없사옵니다! '중꺾마' 아시옵니까? 꺾이지 않는 나무처럼 오늘도 쭉쭉 뻗어나가시옵소서. 점메추 고민 끝, 완전 럭키비키잖아~ 맛있게 드시옵소서!`,
-      `어머나, ${c.name} 나리! 일간 ${dm}이신데 사주에 ${o.name}이 귀하옵니다. 오늘 하늘의 기운(${c.todayPillar})을 더해 보아도 푸른 기운이 아쉬우니, ${t.needs} 하는 것이 이치이옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨까지 더해 ${josa(c.foodName, "을/를")} 안 드시면 '이게 맞아?' 소리가 절로 나올 것이옵니다. 갓생 살려면 이것이 찐이옵니다! 맛있게 드시옵소서!`,
-    ],
-    FIRE: [
-      `${c.name} 나리, 일간 ${dm}의 사주에 ${o.name}의 불씨가 작사옵니다! 오늘 일진 ${josa(c.todayPillar, "을/를")} 살피니 불을 지펴야 할 날이옵니다. 화는 ${t.nature}인데, ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨에 ${josa(c.foodName, "이/가")}라니, 실화냐고요? 네, 실화이옵니다! 뜨거운 열정으로 오늘 하루도 불태우시옵소서. 이건 JMT 각이옵니다. 맛있게 드시옵소서!`,
-      `호오, ${c.name} 나리! 일간 ${dm}이신데 사주에 ${o.name}이 식어 있사옵니다. 오늘의 천기(${c.todayPillar})로도 온기가 모자라니 ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨라 ${c.foodName} 앞에서 무릎 꿇지 않을 수 없사옵니다. 중꺾마 정신으로 화끈하게 드시옵소서! 이건 레전드 각이옵니다, ㄹㅇ로!`,
-    ],
-    EARTH: [
-      `${c.name} 나리, 일간 ${dm}의 사주를 보니 ${o.name}의 기운이 얕사옵니다! 오늘 일진 ${c.todayPillar}까지 헤아리니 땅을 다져야 할 날이옵니다. 토는 ${t.nature}인데, ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨에 ${c.foodName}보다 좋은 것이 있겠사옵니까? 어머니 손맛 그리워지는 날, 이건 찐이옵니다. 완전 럭키비키잖아~ 맛있게 드시옵소서!`,
-      `${c.name} 나리의 사주에 ${o.name}이 귀하옵니다! 일간 ${dm}에 오늘의 기운(${c.todayPillar})을 더해도 중심이 가벼우니, ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨까지 고려하면 ${josa(c.foodName, "이/가")} 정답이옵니다. 든든함이 필요한 오늘, 실패 없는 선택이옵니다! 이거 ㄹㅇ JMT예요. 맛있게 드시옵소서!`,
-    ],
-    METAL: [
-      `${c.name} 나리, 일간 ${dm}의 사주에 ${o.name}의 날이 무디옵니다! 오늘 일진 ${josa(c.todayPillar, "을/를")} 살피니 쇠를 벼려야 할 날이옵니다. 금은 ${t.nature}인데, ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨에 ${c.foodName}의 황금빛 자태라니, 감탄이 절로 나오옵니다! 바삭한 인생을 원하시면 이것이 찐이옵니다. 이건 레전드 각이에요~ 맛있게 드시옵소서!`,
-      `오호, ${c.name} 나리! 일간 ${dm}이신데 사주에 ${o.name}이 부족하옵니다. 오늘의 천기(${c.todayPillar})로도 결단이 흐릿하니 ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨라 ${c.foodName}만한 것이 없사옵니다. 깔끔하게 정리되는 하루가 되시옵소서! 중꺾마 정신으로 힘.내 하시옵소서!`,
-    ],
-    WATER: [
-      `${c.name} 나리, 일간 ${dm}의 사주에 ${o.name}의 샘이 말라 있사옵니다! 오늘 일진 ${c.todayPillar}까지 살피니 물을 대야 할 날이옵니다. 수는 ${t.nature}인데, ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨에 ${josa(c.foodName, "이/가")}라니, 물 만난 물고기이옵니다! 시원하게 흐르는 하루 되시옵소서. 완전 럭키비키잖아~ 점메추 확정이옵니다!`,
-      `${c.name} 나리, 일간 ${dm}이신데 ${o.name}의 흐름이 얕사옵니다! 오늘의 기운(${c.todayPillar})을 더해도 지혜의 물이 모자라니 ${t.needs} 하옵니다. ${t.foodReason}. ${c.weatherKorean} 날씨까지 더해 ${josa(c.foodName, "이/가")} 찰떡이옵니다. 'ㄹㅇ 이건 JMT다' 하실 것이옵니다! 점메추 고민 끝이에요~ 맛있게 드시옵소서!`,
-    ],
-  };
-  const list = templates[c.lacking];
-  return list[Math.abs(pick) % list.length];
+  const p = Math.abs(pick);
+  const at = <T,>(list: T[], salt: number) => list[(p + salt) % list.length];
+  const f = c.foodName;
+  const middle = c.region
+    ? at(REGION_LINE, 1)(c.region.dish, c.region.label)
+    : (PAIR[c.weather]?.[foodKind(f)] ?? at(WEATHER_ONLY[c.weather], 1))(f);
+  return [at(OHANG_LINE[c.lacking], 0)(c), middle, at(timeLine(c.hour), 2)].join(" ");
 }

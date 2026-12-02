@@ -7,7 +7,7 @@ export interface JeolgiText {
   hanja: string; // 立春
   meaning: string; // 한 줄 뜻
   greeting: string; // 오날 인사말
-  foods: string[]; // 제철 수라 (foods.ts 에 있는 음식 이름)
+  foods: string[]; // 제철 수라 — 말풍선 표시용. 추천 목록(foods.ts)에 없어도 된다 (예: 팥죽)
 }
 
 export const JEOLGI: JeolgiText[] = [
