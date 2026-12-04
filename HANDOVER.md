@@ -45,31 +45,38 @@ app/
   page.tsx              홈 → 입력 → 로딩 → 결과 (한 파일, 화면 단위 컴포넌트)
   result/               공유 링크로 열리는 결과 페이지 (+ OG 메타)
   api/saju/route.ts     사주 계산 + 추천 API (POST)
-  api/places/route.ts   주변 식당 검색 API (GET, 카카오 로컬)
+  api/places/route.ts   주변 식당 검색 API (GET, 카카오 로컬 — 실제 검색은 lib/places/search.ts)
   api/og/route.tsx      공유용 OG 이미지 생성
+  api/cafeteria/        오늘의 학식 읽기 (POST)
+  api/feedback/         의견·오류 → 구글 시트 (POST)
 components/
   NearbyPlaces.tsx      주변 식당 목록 + 앱 호출 버튼
   PlacesMap.tsx         지도 (Leaflet + OpenStreetMap)
+  Cafeteria.tsx · Feedback.tsx · Fortune.tsx · HubScreens.tsx · AdBanner.tsx   학식·의견·운세·마이 탭 화면·광고 배너
   ui/                   버튼·카드·인풋
 lib/
+  places/search.ts      카카오 키워드 검색 (반경·개수, 음식점 FD6 / 디저트는 카페 CE7 우선) — /api/places 와 추천 API 가 같이 씀
   places/foodSearch.ts  음식별 식당 검색 사양(검색어·인정 업종·제외어) — "칼국수에 쌀국수집" 같은 오검색 방지
+  storage.ts            기기 저장(내 정보·추천 기록·즐겨찾기·최근 메뉴·좋아요/싫어요)
+  season.ts             24절기 표·인사말·제철 음식(표시용)
   saju/engine.ts        만세력 계산 · 오행 점수 · 오늘 일진 · 시드
-  saju/foods.ts         음식 131종 + 지역 전용 7종 (오행 × 날씨·끼니·제철 달) — 음식 추가는 여기
+  saju/foods.ts         음식 131종 + 지역 전용 7종 + 디저트 15종 (오행 × 날씨·끼니·제철 달) — 음식 추가는 여기
   saju/regional.ts      지역 명물 표 (좌표→시·군·구, 추천 가점·한마디·지역 전용 음식)
-  saju/comments.ts      궁녀 해설 템플릿 — 문구 수정은 여기
+  saju/comments.ts      오날의 한마디 (오행·날씨×음식 종류·시간대·지역 명물 문장 조합) — 문구 수정은 여기
   saju/scoring.ts       추천 요소·비중(WEIGHTS) — 추천 기준 조정은 여기 숫자만
-  saju/recommend.ts     후보 3개 선택 (scoring 사용)
+  saju/recommend.ts     후보 3개 선택(recommend) · 식후 디저트 1개(pickDessert) (scoring 사용)
   deeplinks.ts          카카오맵·네이버지도·배민·쿠팡이츠 호출
 public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패턴
 ```
 
 ### 자주 손댈 곳
 
-- **음식 추가·수정**: `lib/saju/foods.ts` 의 해당 오행 배열에 `{ name, image, weatherBonus }` 추가, 이미지는 `public/images/food/` 에 **WebP로** 넣기 (PNG면 `cwebp -q 82 원본.png -o 이름.webp`)
-- **해설 문구**: `lib/saju/comments.ts` 의 `templates` — 오행별 2개씩, `${c.foodName}` 같은 자리표시자 유지
+- **음식 추가·수정**: `lib/saju/foods.ts` 의 해당 오행 배열에 `{ name, image, weatherBonus }` 추가(필요하면 `meal`, 제철이면 `months: [11, 12, 1]`), 이미지는 `public/images/food/` 에 **WebP로** 넣기 (PNG면 `cwebp -q 82 원본.png -o 이름.webp`). 새 음식은 `lib/places/foodSearch.ts` 의 `OVERRIDES` 에도 검색 사양을 넣는다.
+  - `FOOD_DATA` 일반 음식 / `REGIONAL_FOOD_DATA` 지역 전용(그 지역에 있을 때만 하나 섞임, `regional.ts` 표에도 넣어야 함) / `DESSERT_DATA` 식후 디저트(종류 이름, 실제 검색어는 `OVERRIDES` 의 세 번째 값)
+- **해설 문구**: `lib/saju/comments.ts` 의 `OHANG_LINE`(오행별) · `PAIR`(날씨×음식 종류) · `WEATHER_ONLY` · `REGION_LINE` · `timeLine`. 음식 종류 판별은 `foodKind` 정규식
 - **오행 점수 가중치**: `lib/saju/engine.ts` 의 `scoreFromEightChar` (천간 1.0 / 지지 1.0 / 지장간 0.3 / 일간 +0.5), 오늘 일진 가산 0.7
-- **추천 비중 조정**: `lib/saju/scoring.ts` 의 `WEIGHTS` — 날씨 9 / 반복 방지 8 / 나머지 0(데이터 준비 후 활성화). 새 요소는 `FACTORS` 에 함수 하나 추가
-- **검색 반경·개수**: `app/api/places/route.ts` 의 `RADIUS_M`, `RETURN`
+- **추천 비중 조정**: `lib/saju/scoring.ts` 의 `WEIGHTS` — 좋아요/싫어요 10 / 날씨 9 / 반복 방지 8 / 시간대 6 / 지역 명물 4 / 나머지 0(데이터 준비 후 활성화). 새 요소는 `FACTORS` 에 함수 하나 추가
+- **검색 반경·개수**: `lib/places/search.ts` 의 `RADIUS_M`(2km), `RETURN`(8곳)
 - **식당 검색이 엉뚱할 때**: `lib/places/foodSearch.ts` 의 `OVERRIDES` 에 그 음식 항목을 고친다 — `terms`(상호·업종에 있으면 그 음식집), `cuisine`(인정 업종), `alt`(부족할 때 2차 검색어), `reject`(제외어)
 
 ### 로딩 화면 광고 배너
@@ -93,12 +100,44 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 
 `lib/saju/foods.ts` 의 음식마다 `meal: "lunch" | "dinner"` (없으면 둘 다 무난). `lib/saju/scoring.ts` 의 `timeOfDay` 비중(6)으로 10~15시엔 점심 음식, 16~22시엔 저녁 음식이 더 자주 나온다. 시각은 사용자 기기 기준(`nowHour`).
 
+### 지역 명물·지역 전용 음식
+
+위치를 허용하면 좌표를 동네 수준(소수 둘째 자리)으로만 보내 카카오로 시·군·구를 찾는다(`regionAt`). 키가 없거나 실패하면 지역 요소만 빠진다.
+- **지역 명물**: `lib/saju/regional.ts` 의 `SPECIALTIES` 표 — 그 지역 명물이 `region` 비중(4)만큼 조금 더 나오고, 뽑히면 오날이 본고장 이름(`dish`, 예: 김밥 → 충무김밥)으로 한마디 한다.
+- **지역 전용 음식**(`REGIONAL_FOOD_DATA`, 7종): 그 지역에 있을 때만 후보에 최대 1개 섞인다(가점 없음). 추가하려면 `foods.ts` 와 `SPECIALTIES` 양쪽에 넣는다.
+
+### 제철 음식
+
+음식에 `months`(예: 방어회 `[11, 12, 1, 2]`)가 있으면 그 달(한국 시각)에만 나온다. 없으면 일 년 내내.
+
+### 근처에 파는 곳이 없는 음식 제외
+
+추천 API 가 후보를 12개 뽑아 3개씩 카카오로 근처(2km) 검색을 하고, 결과가 있는 음식만 3개 채운다(`app/api/saju/route.ts` 의 `nearbyOnly`). 위치가 없거나 검색이 실패하면 그 음식은 있는 것으로 본다.
+
+### 좋아요·싫어요 (개인 맞춤)
+
+결과 화면 음식 카드 아래 「별로예요 / 좋아요」. 기기에만 저장(`lib/storage.ts` 의 `surapick.prefs`)하고 추천 요청 때 같이 보낸다. 좋아요 +0.5, 싫어요 −1 × `preference` 비중(10) — 좋아요는 조금 더 자주, 싫어요는 거의 안 나온다. 같은 버튼을 다시 누르면 취소.
+
+### 식후 디저트
+
+결과 화면 아래 디저트 1개(`pickDessert`). 부족한 오행의 디저트 3종 중 날씨·제철로 고른다. 「근처에서 찾기」는 카페(CE7)를 먼저 찾는다.
+
+| 오행 | 디저트 |
+|---|---|
+| 목 | 말차 디저트 · 에이드 · 차 |
+| 화 | 초코 디저트 · 겨울 간식(11~3월) · 과일 디저트 |
+| 토 | 라떼 · 케이크·빵 · 전통 디저트 |
+| 금 | 치즈 디저트 · 아이스크림 · 요거트 |
+| 수 | 커피 · 빙수(5~9월) · 스무디·주스(5~9월) |
+
+사진은 `public/images/food/dessert_*.webp` (빙수는 `bingsu.webp` 공용). 과일 디저트 사진은 아직 임시 그림.
+
 ### 절기별 오날·배경
 
 `lib/season.ts` — 24절기 이름·한자·뜻·인사말·제철 음식(`JEOLGI`)과 2025~2040년 절기 시작일 표(`TABLE`). 홈 화면이 오늘 절기를 찾아 배경·오날 그림, 절기 표시, 말풍선을 바꾼다.
 - 그림: `public/images/season/bg_*.webp`, `onal_*.webp` — 계절 4종(spring·summer·autumn·winter) + 특별판 4종(ipchun·haji·chubun·dongji). 특별판은 입춘·하지·추분·동지 당일부터 다음 절기 전까지.
 - 미리보기: 주소 뒤에 `?jeolgi=동지` 처럼 붙이면 그 절기로 보인다.
-- 인사말·제철 음식 수정은 `JEOLGI` 배열에서. 제철 음식 이름은 `foods.ts` 에 있는 이름이어야 한다.
+- 인사말·제철 음식 수정은 `JEOLGI` 배열에서. 여기 제철 음식은 화면 표시용이라 `foods.ts` 에 없는 이름(팥죽 등)이어도 된다.
 - **2041년 전에 표를 늘릴 것** (lunar-javascript 로 생성). 표 밖 날짜는 기본 오날·배경으로 보인다.
 
 ### 의견·오류 보내기
@@ -154,6 +193,7 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 | 1.2.1 | 2026-09-25 | 이미지 WebP 전환(해상도 동일, 213MB→16MB) — 결과 화면 로딩 단축 |
 | 1.3.0 | 2026-11-22 | UI/UX 전면 개편(한지·단청 팔레트, 캐릭터 오날, 송명·프리텐다드) · 하단 탭(홈·메뉴 추천·나의 사주·마이) · 운세 5종 · 음식 사주풀이 도감 · 즐겨찾기·추천 기록·내 정보 저장(기기 저장) · 로딩 광고 배너(애드센스/직접 배너) · 공유 미리보기 이미지 한글 글꼴·오류 수정 · 저장 이미지 글자 간격 보정 |
 | 1.3.1 | 2026-11-22 | 홈 화면 앱(PWA): 앱 이름·아이콘(오날)·전체 화면 실행 설정, v0 기본 아이콘 교체 |
+| 1.4.0 | 2026-12-04 | 오늘의 학식 · 절기별 오날·배경 · 점심/저녁 구분 · 의견·오류 보내기(구글 시트) · 메뉴 개편(131종) · 지역 명물·지역 전용 7종 · 제철 · 근처에 없는 음식 제외 · 좋아요/싫어요 · 오날의 한마디 개편 · 식후 디저트 추천 15종 + 근처 카페 검색 |
 
 ## 9. 문의
 
