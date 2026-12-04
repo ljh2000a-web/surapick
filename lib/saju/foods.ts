@@ -200,5 +200,34 @@ export const REGIONAL_FOOD_DATA: Record<Ohang, FoodItem[]> = {
   ],
 };
 
+// 식후 디저트(종류별) — 결과 화면 아래에 1개. 밥과 같은 '부족한 오행' + 날씨·제철로 고른다 (recommend.ts pickDessert)
+export const DESSERT_DATA: Record<Ohang, FoodItem[]> = {
+  WOOD: [
+    { name: "말차 디저트", image: "/images/food/dessert_matcha.webp", weatherBonus: ["sunny", "cloudy"] },
+    { name: "에이드", image: "/images/food/dessert_ade.webp", weatherBonus: ["hot", "sunny"] },
+    { name: "차", image: "/images/food/dessert_tea.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
+  ],
+  FIRE: [
+    { name: "초코 디저트", image: "/images/food/dessert_choco.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
+    { name: "겨울 간식", image: "/images/food/dessert_winter.webp", weatherBonus: ["cold"], months: [11, 12, 1, 2, 3] },
+    { name: "과일 디저트", image: "/images/food/dessert_fruit.webp", weatherBonus: ["sunny", "cloudy", "hot"] },
+  ],
+  EARTH: [
+    { name: "라떼", image: "/images/food/dessert_latte.webp", weatherBonus: ["cold", "cloudy", "rainy"] },
+    { name: "케이크·빵", image: "/images/food/dessert_bakery.webp", weatherBonus: ["sunny", "cloudy"] },
+    { name: "전통 디저트", image: "/images/food/dessert_traditional.webp", weatherBonus: ["cloudy", "cold", "sunny"] },
+  ],
+  METAL: [
+    { name: "치즈 디저트", image: "/images/food/dessert_cheese.webp", weatherBonus: ["sunny", "cloudy"] },
+    { name: "아이스크림", image: "/images/food/dessert_icecream.webp", weatherBonus: ["hot", "sunny"] },
+    { name: "요거트", image: "/images/food/dessert_yogurt.webp", weatherBonus: ["hot", "sunny"] },
+  ],
+  WATER: [
+    { name: "커피", image: "/images/food/dessert_coffee.webp", weatherBonus: ["sunny", "cloudy", "rainy", "hot", "cold"] },
+    { name: "빙수", image: "/images/food/bingsu.webp", weatherBonus: ["hot", "sunny"], months: [5, 6, 7, 8, 9] },
+    { name: "스무디·주스", image: "/images/food/dessert_smoothie.webp", weatherBonus: ["hot", "sunny"], months: [5, 6, 7, 8, 9] },
+  ],
+};
+
 export const ALL_FOODS: FoodItem[] = Object.values(FOOD_DATA).flat();
-export const FOOD_IMAGE_BY_NAME: Record<string, string> = Object.fromEntries([...ALL_FOODS, ...Object.values(REGIONAL_FOOD_DATA).flat()].map((f) => [f.name, f.image]));
+export const FOOD_IMAGE_BY_NAME: Record<string, string> = Object.fromEntries([...ALL_FOODS, ...Object.values(REGIONAL_FOOD_DATA).flat(), ...Object.values(DESSERT_DATA).flat()].map((f) => [f.name, f.image]));

@@ -1,6 +1,6 @@
 // 음식 → 식당 검색 사양. 카카오 키워드 검색은 메뉴에 그 단어가 있으면 다 잡아서(만두 → 베트남 쌀국수집)
 // 이름·카테고리로 다시 거르고 점수를 매긴다. 기본값은 음식 분류(한·중·일·양)에서 오고, 아래 표가 개별 음식을 덮어쓴다.
-import { FOOD_DATA } from "@/lib/saju/foods";
+import { DESSERT_DATA, FOOD_DATA } from "@/lib/saju/foods";
 
 export interface FoodSearchSpec {
   q: string; // 1차 검색어
@@ -8,6 +8,7 @@ export interface FoodSearchSpec {
   terms: RegExp; // 이름·카테고리에 이게 있으면 "그 음식집"
   cuisine: RegExp; // 카테고리가 이 계열이어야 후보로 인정
   reject?: RegExp; // 이름·카테고리에 이게 있으면 제외
+  dessert?: boolean; // 카페(CE7)도 같이 찾는다
 }
 
 const C = {
@@ -196,26 +197,28 @@ const OVERRIDES: Record<string, O> = {
   참치회: [/참치/, /일식|참치|해물|회/, "참치"],
   방어회: [/방어|횟집|회|수산/, "seafood", "횟집"],
   홍어삼합: [/홍어|삼합/, /한식|해물|회|술집/, "홍어"],
-  // 지역 전용
-  육회비빔밥: [/육회|비빔밥/, "ko", "육회비빔밥"],
-  짬뽕순두부: [/순두부|짬뽕/, "ko", "순두부"],
-  물닭갈비: [/닭갈비|닭/, /한식|닭|치킨/, "물닭갈비"],
-  낙곱새: [/낙곱새|낙지|곱창/, /한식|해물|술집/, "낙곱새"],
-  나주곰탕: [/곰탕|국밥/, "ko", "곰탕"],
-  고기국수: [/고기국수|국수/, "ko", "고기국수"],
-  장칼국수: [/장칼|칼국수/, "ko", "장칼국수"],
-  // 12/3 추가 2
-  오리주물럭: [/오리/, "ko", "오리"],
-  닭발: [/닭발|포차|술집/, /한식|술집|닭|분식/, "닭발"],
-  간장치킨: [/치킨|통닭|닭/, "chicken", "치킨"],
-  소고기구이: [/소고기|한우|고기|육류|구이/, "ko", "소고기"],
-  알탕: [/알탕|해물|탕/, "seafood", "알탕"],
-  매운탕: [/매운탕|횟집|생선|민물/, "seafood", "매운탕"],
+  // 디저트 종류 (카페·간식) — 세 번째 값이 실제 검색어
+  "말차 디저트": [/말차|녹차|카페|디저트/, "cafe", "말차"],
+  "에이드": [/에이드|카페|커피|주스/, "cafe", "에이드"],
+  "차": [/찻집|티|차|카페|전통/, "cafe", "찻집"],
+  "초코 디저트": [/초코|초콜릿|카페|디저트/, "cafe", "초콜릿"],
+  "겨울 간식": [/호떡|붕어빵|잉어빵|간식/, "cafe", "붕어빵"],
+  "라떼": [/카페|커피|라떼/, "cafe", "카페"],
+  "케이크·빵": [/케이크|베이커리|제과|빵|카페/, /카페|디저트|제과|베이커리|간식/, "베이커리"],
+  "치즈 디저트": [/치즈|케이크|디저트|카페/, /카페|디저트|제과|베이커리/, "치즈케이크"],
+  "아이스크림": [/아이스크림|젤라또|배스킨|요거트/, "cafe", "아이스크림"],
+  "커피": [/카페|커피/, "cafe", "카페"],
+  "과일 디저트": [/과일|딸기|탕후루|카페|디저트/, "cafe", "과일"],
+  "스무디·주스": [/스무디|주스|쥬스|카페|과일/, "cafe", "스무디"],
+  "전통 디저트": [/떡|약과|한과|식혜|전통|찻집/, /간식|떡|한과|카페|디저트|전통/, "떡"],
+  "요거트": [/요거트|요아정|그릭|아이스크림/, "cafe", "요거트"],
 };
 
 function esc(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+const DESSERT_NAMES = new Set(Object.values(DESSERT_DATA).flat().map((f) => f.name));
 
 export function specFor(food: string): FoodSearchSpec {
   const o = OVERRIDES[food];
@@ -223,11 +226,12 @@ export function specFor(food: string): FoodSearchSpec {
   const cuisineRaw = o?.[1] ?? section;
   const cuisine = cuisineRaw instanceof RegExp ? cuisineRaw : C[cuisineRaw];
   return {
-    q: food,
+    q: DESSERT_NAMES.has(food) && o?.[2] ? o[2] : food, // 디저트는 종류 이름 대신 검색어로
     alt: o?.[2],
     terms: o?.[0] ?? new RegExp(esc(food)),
     cuisine,
     reject: o?.[3],
+    dessert: DESSERT_NAMES.has(food),
   };
 }
 

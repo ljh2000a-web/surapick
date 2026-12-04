@@ -1,6 +1,6 @@
 import { analyze, SajuInputError, type BirthInput } from "@/lib/saju/engine";
 import { buildComment, OHANG_DATA } from "@/lib/saju/comments";
-import { recommend } from "@/lib/saju/recommend";
+import { pickDessert, recommend } from "@/lib/saju/recommend";
 import { activeFactors } from "@/lib/saju/scoring";
 import { regionAt, specialtiesIn, specialtyOf } from "@/lib/saju/regional";
 import { searchPlaces } from "@/lib/places/search";
@@ -76,12 +76,13 @@ export async function POST(request: Request) {
   try {
     const a = analyze(input);
     const now = new Date();
+    const kstMonth = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", month: "numeric" }).format(now)); // 서버는 UTC
     const ranked = recommend(
       {
         lacking: a.lacking,
         weather: weatherType,
         hour: nowHour,
-        month: Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", month: "numeric" }).format(now)), // 서버는 UTC
+        month: kstMonth,
         recentFoods,
         preferences,
         localFoods,
@@ -136,6 +137,7 @@ export async function POST(request: Request) {
         ohangEmoji: ohangInfo.emoji,
         selectedFood: { name: selectedFood.name, image: selectedFood.image },
         candidates,
+        dessert: pickDessert({ lacking: a.lacking, weather: weatherType, hour: nowHour, month: kstMonth, recentFoods, preferences }, a.seed),
         // 이번 추천에 실제로 쓰인 요소와 비중 (요소를 늘리면 여기 자동 반영)
         factors: activeFactors(),
         weather,

@@ -559,6 +559,7 @@ interface SajuResult {
   };
   memeComment: string;
   comments?: string[]; // 후보별 한마디 (예전 응답엔 없음)
+  dessert?: { name: string; image: string } | null;
 }
 
 function Pillars({ saju }: { saju: SajuResult["saju"] }) {
@@ -710,6 +711,29 @@ function PrefButtons({ food }: { food: string }) {
       <button type="button" aria-pressed={v === 1} onClick={() => setV(togglePref(food, 1))} className={btn(v === 1)}>
         <ThumbsUp className="size-4" fill={v === 1 ? "currentColor" : "none"} aria-hidden /> 좋아요
       </button>
+    </div>
+  );
+}
+
+// 식후 디저트 — 밥과 같은 부족 오행을 한 번 더 채우는 입가심. 근처 카페는 눌렀을 때만 찾는다
+function DessertCard({ dessert, lackingName, location, onRequestLocation }: { dessert: { name: string; image: string }; lackingName: string; location: { lat: number; lon: number } | null; onRequestLocation: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-4 rounded-3xl bg-card p-4">
+      <p className="font-serif font-bold text-foreground">식후 디저트</p>
+      <div className="mt-3 flex items-center gap-3">
+        <img src={dessert.image} alt={dessert.name} className="size-20 shrink-0 rounded-2xl object-cover" />
+        <div className="min-w-0">
+          <p className="font-serif text-lg font-bold text-foreground">{dessert.name}</p>
+          <p className="text-[13px] text-muted-foreground break-keep">{lackingName} 기운을 한 번 더 채우는 입가심이옵니다.</p>
+        </div>
+      </div>
+      {!open && (
+        <Button variant="outline" onClick={() => setOpen(true)} className="mt-3 w-full h-11 rounded-full bg-background">
+          근처에서 {dessert.name} 찾기
+        </Button>
+      )}
+      {open && <NearbyPlaces food={dessert.name} location={location} onRequestLocation={onRequestLocation} />}
     </div>
   );
 }
@@ -930,6 +954,8 @@ function ResultScreen({
 
       {/* 주변 식당 + 앱 호출 */}
       <NearbyPlaces food={food.name} location={location} onRequestLocation={onRequestLocation} />
+
+      {result.dessert && <DessertCard dessert={result.dessert} lackingName={result.ohang?.lackingName ?? result.ohangName} location={location} onRequestLocation={onRequestLocation} />}
 
       {/* 공유 시트 */}
       {showShareMenu && (

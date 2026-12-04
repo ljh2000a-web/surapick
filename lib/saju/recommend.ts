@@ -1,7 +1,7 @@
 // 추천 — 오늘 채울 오행의 음식 풀에서 요소별 가중치(scoring.ts)로 후보 N개를 뽑는다.
 // 같은 사람·같은 날·같은 최근기록이면 항상 같은 순서(시드 고정).
 import { type Ohang, seededRandom } from "./engine";
-import { FOOD_DATA, REGIONAL_FOOD_DATA, type FoodItem } from "./foods";
+import { DESSERT_DATA, FOOD_DATA, REGIONAL_FOOD_DATA, type FoodItem } from "./foods";
 import { scoreFood, type FactorKey, type ScoringContext } from "./scoring";
 
 export interface Candidate {
@@ -36,4 +36,15 @@ export function recommend(ctx: ScoringContext, seed: number, count = 3): Candida
     out.push({ name: picked.f.name, image: picked.f.image, ohang: ctx.lacking, parts: picked.s.parts });
   }
   return out;
+}
+
+/** 식후 디저트 1개 — 같은 오행 디저트 중 제철인 것을 날씨·취향 가중치로 하나 뽑는다 */
+export function pickDessert(ctx: ScoringContext, seed: number): Candidate | null {
+  const rnd = seededRandom(seed ^ 0x5eed); // 밥 추천과 다른 순서
+  const pool = DESSERT_DATA[ctx.lacking]
+    .filter((f) => !f.months || f.months.includes(ctx.month))
+    .map((f) => ({ f, w: scoreFood(f, { ...ctx, localFoods: [] }).weight }));
+  let r = rnd() * pool.reduce((sum, p) => sum + p.w, 0);
+  const hit = pool.find((p) => (r -= p.w) <= 0) ?? pool[pool.length - 1];
+  return hit ? { name: hit.f.name, image: hit.f.image, ohang: ctx.lacking } : null;
 }
