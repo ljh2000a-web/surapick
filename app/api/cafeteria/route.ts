@@ -31,7 +31,7 @@ async function fetchPage(raw: string): Promise<{ url: URL; html: string }> {
     if (url.port && !["80", "443"].includes(url.port)) throw new Error("이 링크는 읽을 수 없사옵니다.");
     const addrs = isIP(url.hostname) ? [{ address: url.hostname }] : await lookup(url.hostname, { all: true }).catch(() => []);
     if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) throw new Error("이 링크는 읽을 수 없사옵니다.");
-    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (SurapickBot; +https://surapick-teal.vercel.app)", Accept: "text/html,*/*" } });
+    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (SurapickBot; +https://surapick-drab.vercel.app)", Accept: "text/html,*/*" } });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       url = new URL(res.headers.get("location")!, url); // 넘겨주는 주소도 다시 검사
       continue;
