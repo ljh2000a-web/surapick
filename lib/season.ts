@@ -61,15 +61,14 @@ const fmt = (n: number) => `${Math.floor(n / 10000)}-${String(Math.floor(n / 100
 const NEAR_DAYS = 2;
 const dayNum = (ymd: number) => Date.UTC(Math.floor(ymd / 10000), (Math.floor(ymd / 100) % 100) - 1, ymd % 100) / 86400000;
 
-/** 그 날짜의 절기. 시작일 ±2일이면 show=true(다가올 절기도 2일 전부터), 아니면 계절 그림만. 표 범위 밖이면 null */
+/** 그 날짜의 절기. 시작일 당일부터 2일 뒤까지 show=true(미리 띄우지 않음), 아니면 계절 그림만. 표 범위 밖이면 null */
 export function jeolgiOn(date: Date): Jeolgi | null {
   const today = ymdOf(date);
   let i = -1;
   while (i + 1 < TABLE.length && TABLE[i + 1].ymd <= today) i++;
   if (i < 0 || today >= 20410101) return null;
   const cur = TABLE[i];
-  const next = TABLE[i + 1];
-  const near = next && dayNum(next.ymd) - dayNum(today) <= NEAR_DAYS ? next : dayNum(today) - dayNum(cur.ymd) <= NEAR_DAYS ? cur : null;
+  const near = dayNum(today) - dayNum(cur.ymd) <= NEAR_DAYS ? cur : null;
   const e = near ?? cur;
   const art = (near && SPECIAL[e.idx]) || SEASON[Math.floor(e.idx / 6)];
   return { ...JEOLGI[e.idx], idx: e.idx, start: fmt(e.ymd), show: !!near, art, bg: `/images/season/bg_${art}.webp`, onal: `/images/season/onal_${art}.webp` };
