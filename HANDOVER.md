@@ -130,7 +130,7 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 | 금 | 치즈 디저트 · 아이스크림 · 요거트 |
 | 수 | 커피 · 빙수(5~9월) · 스무디·주스(5~9월) |
 
-사진은 `public/images/food/dessert_*.webp` (빙수는 `bingsu.webp` 공용). 과일 디저트 사진은 아직 임시 그림.
+사진은 `public/images/food/dessert_*.webp` (빙수는 `bingsu.webp` 공용).
 
 ### 절기별 오날·배경
 
