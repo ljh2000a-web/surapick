@@ -118,8 +118,27 @@ function toDay(date: string, a: Awaited<ReturnType<typeof askGemini>>): DayMenu 
   return { date, meals, notes: a.note ? [{ text: a.note.slice(0, 120) }] : [] };
 }
 
+/** 정부청사관리본부 식단 (gbmo.go.kr ...?gbd=CD002&rc=1030) — 주간 식단이 이미지로만 올라와 그 이미지를 AI 에 보낸다 */
+async function readGbmo(u: URL, raw: string, date: string, weekday: string): Promise<CafeteriaResult> {
+  const gbd = u.searchParams.get("gbd") ?? "", rc = u.searchParams.get("rc") ?? "";
+  if (!/^CD\d{3}$/.test(gbd) || !/^\d{1,6}$/.test(rc)) throw new Error("청사와 식당을 고른 뒤의 링크를 넣어 주시오.");
+  const r = await fetch("https://gbmo.go.kr/chungsa/dv/dietView/selectDietView.do", { method: "POST", headers: { "Content-Type": "application/json; charset=UTF-8" }, body: JSON.stringify({ sysId: "chungsa", gbd, rc }), signal: AbortSignal.timeout(8000) });
+  const rows = r.ok ? ((await r.json().catch(() => [])) as { fileStreCours?: string }[]) : [];
+  const path = rows[0]?.fileStreCours;
+  if (!path || !path.startsWith("/")) return { success: true, source: "ai", day: null, url: raw };
+  const img = await fetch(new URL(path, "https://gbmo.go.kr"), { signal: AbortSignal.timeout(8000) });
+  const type = img.headers.get("content-type") ?? "";
+  if (!img.ok || !/^image\/(png|jpeg|webp)/.test(type)) throw new Error("식단 이미지를 열지 못했사옵니다.");
+  const buf = await img.arrayBuffer();
+  if (buf.byteLength > MAX_IMAGE) throw new Error("식단 이미지가 너무 크옵니다.");
+  const a = await askGemini([{ inline_data: { mime_type: type.split(";")[0], data: Buffer.from(buf).toString("base64") } }], date, weekday);
+  return { success: true, source: "ai", place: a.place || undefined, day: toDay(date, a), url: raw };
+}
+
 /** 식단 링크 읽기 — 학교 전용 읽기 또는 AI */
 async function readLink(raw: string, date: string, weekday: string): Promise<CafeteriaResult> {
+  const u = (() => { try { return new URL(raw); } catch { return null; } })();
+  if (u?.hostname === "gbmo.go.kr" && u.pathname.startsWith("/chungsa/dv/dietView/")) return readGbmo(u, raw, date, weekday);
   const { url: final, html } = await fetchPage(raw);
   if (isKnuhMealUrl(final)) {
     const day = parseKnuh(html, date);
