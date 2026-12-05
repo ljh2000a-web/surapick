@@ -1,5 +1,5 @@
 // 오늘의 학식 — 식단 페이지·사진에서 오늘 메뉴를 뽑는다.
-// 우리 학교(knuh.ac.kr)는 전용 읽기로 정확히, 그 밖의 링크·사진은 Gemini 가 읽는다.
+// 우리 학교(knuh.ac.kr)는 전용 읽기로 정확히, 그 밖의 링크·사진은 Gemini 가 읽는다. 초·중·고는 나이스(lib/schools.ts).
 
 export type MealSlot = "breakfast" | "lunch" | "dinner";
 export const MEAL_LABEL: Record<MealSlot, string> = { breakfast: "아침", lunch: "점심", dinner: "저녁" };
@@ -12,10 +12,13 @@ export interface DayMenu {
 
 export interface CafeteriaResult {
   success: true;
-  source: "school" | "ai";
+  source: "school" | "ai" | "neis";
   place?: string;
   day: DayMenu | null; // 오늘 메뉴를 못 찾으면 null
   message?: string;
+  url?: string; // 원문 링크 (링크로 읽었을 때)
+  shared?: boolean; // 다른 사람이 등록한 링크·오늘 읽어 둔 결과를 썼으면 true
+  registered?: { id: string; name: string }; // 이번에 공용 목록에 올라간 학교
 }
 
 /** 지금 시각으로 궁금할 끼니 추정: ~9시 아침, 10~15시 점심, 그 뒤 저녁 */

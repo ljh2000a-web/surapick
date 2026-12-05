@@ -1,8 +1,10 @@
-// 오늘의 학식 API — POST { url?, image?(data URL), date: "YYYY-MM-DD", weekday: "수" }
-// 1) knuh.ac.kr 식단 페이지면 전용 읽기  2) 그 밖의 링크는 본문 글자를, 사진은 그대로 Gemini 에 보내 오늘 메뉴만 뽑는다
+// 오늘의 학식 API — POST { school?(검색 결과 id) | url?(+name?) | image?(data URL), date: "YYYY-MM-DD", weekday: "수" }
+// 1) 나이스 초·중·고는 바로  2) knuh.ac.kr 식단 페이지면 전용 읽기  3) 그 밖의 링크는 본문 글자를, 사진은 그대로 Gemini 에 보내 오늘 메뉴만 뽑는다
+// 링크로 오늘 메뉴가 읽히면 그 학교를 공용 목록에 올리고(최신 링크로 교체), 그날 결과를 저장해 다른 사람은 AI 없이 받는다.
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { htmlToText, isKnuhMealUrl, parseKnuh, splitItems, type CafeteriaResult, type DayMenu, type MealSlot } from "@/lib/cafeteria";
+import { cacheDay, cachedDay, getLink, nameKey, neisDay, registerLink } from "@/lib/schools";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -116,17 +118,56 @@ function toDay(date: string, a: Awaited<ReturnType<typeof askGemini>>): DayMenu 
   return { date, meals, notes: a.note ? [{ text: a.note.slice(0, 120) }] : [] };
 }
 
+/** 식단 링크 읽기 — 학교 전용 읽기 또는 AI */
+async function readLink(raw: string, date: string, weekday: string): Promise<CafeteriaResult> {
+  const { url: final, html } = await fetchPage(raw);
+  if (isKnuhMealUrl(final)) {
+    const day = parseKnuh(html, date);
+    return { success: true, source: "school", place: "한국전통문화대학교 학생식당", day: day && Object.keys(day.meals).length ? day : null, url: raw };
+  }
+  const text = htmlToText(html);
+  if (text.length < 30) throw new Error("페이지에서 글자를 찾지 못했사옵니다. 식단표를 캡처해 사진으로 올려 주시오.");
+  const a = await askGemini([{ text: `[자료: ${final.href}]
+${text.slice(0, MAX_TEXT)}` }], date, weekday);
+  return { success: true, source: "ai", place: a.place || undefined, day: toDay(date, a), url: raw };
+}
+
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return fail("요청을 읽을 수 없나이다."); }
   const date = typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
   const weekday = typeof body.weekday === "string" && /^[월화수목금토일]$/.test(body.weekday) ? body.weekday : null;
   if (!date || !weekday) return fail("날짜 정보가 없사옵니다.");
+  const school = typeof body.school === "string" ? body.school.slice(0, 60) : "";
   const url = typeof body.url === "string" ? body.url.trim().slice(0, 2000) : "";
+  const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim().slice(0, 30) : "";
+  const kind = body.kind === "company" ? "company" : "school";
   const image = typeof body.image === "string" ? body.image : "";
-  if (!url && !image) return fail("링크나 사진을 주시오.");
+  if (!school && !url && !image) return fail("학교를 고르거나 링크·사진을 주시오.");
 
   try {
+    // 검색해서 고른 학교
+    if (school) {
+      const n = /^neis:([A-Z0-9]{2,5}):(\d{5,10})$/.exec(school);
+      if (n) {
+        const hit = await cachedDay(school, date);
+        if (hit) return Response.json(hit);
+        const { place, day } = await neisDay(n[1], n[2], date);
+        const out: CafeteriaResult = { success: true, source: "neis", place: place || undefined, day };
+        if (day) await cacheDay(school, date, out);
+        return Response.json(out);
+      }
+      const l = /^link:(.+)$/.exec(school);
+      if (!l) return fail("학교 정보가 올바르지 않사옵니다.");
+      const hit = await cachedDay(school, date);
+      if (hit) return Response.json({ ...hit, shared: true });
+      const entry = await getLink(l[1]);
+      if (!entry) return fail("등록된 학교를 찾지 못했사옵니다. 다시 검색해 주시오.");
+      const out = { ...(await readLink(entry.url, date, weekday)), place: entry.name };
+      if (out.day) await cacheDay(school, date, out);
+      return Response.json({ ...out, shared: true });
+    }
+
     if (image) {
       const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image);
       if (!m) return fail("jpg·png·webp 사진만 읽을 수 있사옵니다.");
@@ -136,16 +177,14 @@ export async function POST(request: Request) {
       return Response.json(out);
     }
 
-    const { url: final, html } = await fetchPage(url);
-    if (isKnuhMealUrl(final)) {
-      const day = parseKnuh(html, date);
-      const out: CafeteriaResult = { success: true, source: "school", place: "한국전통문화대학교 학생식당", day: day && Object.keys(day.meals).length ? day : null };
-      return Response.json(out);
+    // 링크 — 오늘 메뉴가 읽히면 공용 목록에 올린다 (이름은 사용자가 적은 것, 없으면 읽어 낸 식당 이름)
+    const out = await readLink(url, date, weekday);
+    const label = name || out.place || "";
+    if (out.day && label && (await registerLink(label, url, kind))) {
+      const id = `link:${nameKey(label)}`;
+      out.registered = { id, name: label.slice(0, 30) };
+      await cacheDay(id, date, { ...out, place: label });
     }
-    const text = htmlToText(html);
-    if (text.length < 30) return fail("페이지에서 글자를 찾지 못했사옵니다. 식단표를 캡처해 사진으로 올려 주시오.");
-    const a = await askGemini([{ text: `[자료: ${final.href}]\n${text.slice(0, MAX_TEXT)}` }], date, weekday);
-    const out: CafeteriaResult = { success: true, source: "ai", place: a.place || undefined, day: toDay(date, a) };
     return Response.json(out);
   } catch (e) {
     const msg = e instanceof Error && /[가-힣]/.test(e.message) ? e.message : "식단을 읽는 중 문제가 생겼사옵니다.";

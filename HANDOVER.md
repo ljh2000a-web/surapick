@@ -89,7 +89,14 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 
 ### 오늘의 학식
 
-홈 → 「오늘의 학식」에서 식단 페이지 링크(기기에 기억)나 식단표 사진으로 오늘 아침·점심·저녁 메뉴를 보여 준다. 끼니는 기기 시각으로 고른다(~9시 아침, 10~14시 점심, 15시~ 저녁).
+홈 → 「오늘의 학식」에서 **학교 이름 검색**, 식단 페이지 링크, 식단표 사진으로 오늘 아침·점심·저녁 메뉴를 보여 준다(고른 학교·링크는 기기에 기억). 끼니는 기기 시각으로 고른다(~9시 아침, 10~14시 점심, 15시~ 저녁).
+
+- **학교·회사 검색** (`lib/schools.ts`, `GET /api/cafeteria/schools?q=&kind=school|company`): 찾기 화면의 「학교 / 회사」 탭으로 나뉜다. 학교 탭 = 등록된 학교 링크(대학 등) + 나이스 초·중·고, 회사 탭 = 등록된 구내식당 링크만. 링크를 등록하면 그때 고른 탭 종류(`kind`)로 저장된다(예전 항목은 학교로 본다).
+  - **나이스**: 교육정보 개방 포털 `schoolInfo`·`mealServiceDietInfo`. AI 없이 바로, 알레르기 번호는 떼고 칼로리는 안내로. 환경변수 `NEIS_API_KEY`(open.neis.go.kr 무료 발급) — 없어도 되지만 한 번에 5건까지만 온다.
+  - **공용 등록 목록**: 누가 링크를 넣어 **오늘 메뉴가 실제로 읽히면** 그 이름(사용자가 적은 이름, 없으면 읽어 낸 식당 이름)으로 목록에 올라간다. 같은 이름이면 최신 링크로 교체. 다른 사람은 검색해서 고르면 된다.
+  - **그날 결과 저장**: 학교별·날짜별 결과를 이틀 동안 저장해, 같은 날 두 번째 사람부터는 AI·학교 페이지를 다시 부르지 않는다.
+  - 저장소는 **Upstash Redis** — Vercel 프로젝트 → Storage → Upstash(Redis) 연결하면 `KV_REST_API_URL`·`KV_REST_API_TOKEN` 이 자동으로 들어온다(`UPSTASH_REDIS_REST_URL`·`_TOKEN` 이름도 읽음). 없으면 공유·저장만 빠지고 나머지는 그대로 된다. 키: 해시 `surapick:schools`, 결과 `surapick:meal:<학교id>:<날짜>`.
+  - 잘못 등록된 학교는 Upstash 콘솔에서 `HDEL surapick:schools <이름키>` 로 지운다(이름키 = 공백 없앤 소문자 이름).
 
 - 한국전통문화대학교 식단 페이지(`www.knuh.ac.kr/mep/ots/meal/…`)는 `lib/cafeteria.ts` 의 `parseKnuh` 가 표를 그대로 읽는다(AI 안 씀, 정확). 학교 홈페이지 구조가 바뀌면 여기를 고친다.
 - 그 밖의 링크·사진은 `app/api/cafeteria/route.ts` 가 Gemini 로 읽는다. `GEMINI_API_KEY` 필요. 모델이 붐비면 `gemini-flash-latest → gemini-3.5-flash-lite → gemini-flash-lite-latest` 순으로 넘어간다.
