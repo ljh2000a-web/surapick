@@ -721,13 +721,9 @@ function DessertCard({ dessert, lackingName, location, onRequestLocation }: { de
   return (
     <div className="mt-4 rounded-3xl bg-card p-4">
       <p className="font-serif font-bold text-foreground">식후 디저트</p>
-      <div className="mt-3 flex items-center gap-3">
-        <img src={dessert.image} alt={dessert.name} className="size-20 shrink-0 rounded-2xl object-cover" />
-        <div className="min-w-0">
-          <p className="font-serif text-lg font-bold text-foreground">{dessert.name}</p>
-          <p className="text-[13px] text-muted-foreground break-keep">{lackingName} 기운을 한 번 더 채우는 입가심이옵니다.</p>
-        </div>
-      </div>
+      <img src={dessert.image} alt={dessert.name} className="mt-3 w-full aspect-[4/3] rounded-2xl object-cover" />
+      <p className="mt-3 font-serif text-lg font-bold text-foreground">{dessert.name}</p>
+      <p className="text-[13px] text-muted-foreground break-keep">{lackingName} 기운을 한 번 더 채우는 입가심이옵니다.</p>
       {!open && (
         <Button variant="outline" onClick={() => setOpen(true)} className="mt-3 w-full h-11 rounded-full bg-background">
           근처에서 {dessert.name} 찾기

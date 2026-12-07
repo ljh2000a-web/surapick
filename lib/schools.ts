@@ -51,7 +51,7 @@ async function findLinks(q: string, kind: PlaceKind): Promise<SchoolHit[]> {
   if (!all) return [];
   const k = nameKey(q);
   const out: SchoolHit[] = [];
-  for (let i = 0; i + 1 < all.length && out.length < 10; i += 2) {
+  for (let i = 0; i + 1 < all.length && out.length < 15; i += 2) {
     if (!all[i].includes(k)) continue;
     try {
       const e = JSON.parse(all[i + 1]) as LinkEntry;

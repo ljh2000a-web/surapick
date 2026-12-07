@@ -25,7 +25,6 @@ export const FOOD_DATA: Record<Ohang, FoodItem[]> = {
     { name: "쌈밥", image: "/images/food/ssambap.webp", weatherBonus: ["hot", "sunny"], meal: "lunch" },
     { name: "잡채", image: "/images/food/japchae.webp", weatherBonus: ["sunny", "cloudy"] },
     { name: "육개장", image: "/images/food/yukgaejang.webp", weatherBonus: ["cold", "rainy"] },
-    { name: "미역국", image: "/images/food/miyeokguk.webp", weatherBonus: ["cold", "rainy", "cloudy"] },
     { name: "우거지국", image: "/images/food/ugeojiguk.webp", weatherBonus: ["cold", "rainy"] },
     { name: "백반", image: "/images/food/baekban.webp", weatherBonus: ["sunny", "cloudy"], meal: "lunch" },
     { name: "돌솥밥", image: "/images/food/sotbap.webp", weatherBonus: ["cold", "cloudy"] },

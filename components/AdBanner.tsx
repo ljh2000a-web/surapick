@@ -51,7 +51,7 @@ export default function AdBanner() {
     <Frame>
       <div className="w-full h-full flex flex-col items-center justify-center text-center px-4">
         <p className="font-serif text-foreground">이 자리에 광고를 실을 수 있사옵니다</p>
-        <p className="text-xs text-muted-foreground mt-1">320 × 100 배너</p>
+        <a href="mailto:ljh3000a@naver.com" className="text-xs text-muted-foreground mt-1 underline underline-offset-2">광고 문의 · ljh3000a@naver.com</a>
       </div>
     </Frame>
   );

@@ -45,6 +45,8 @@ const TABLE = "250105:22 250120:23 250203:0 250218:1 250305:2 250320:3 250404:4 
 // 특별판 그림이 있는 절기, 나머지는 계절 그림
 const SPECIAL: Record<number, string> = { 0: "ipchun", 9: "haji", 15: "chubun", 21: "dongji" };
 const SEASON = ["spring", "summer", "autumn", "winter"];
+// 그림별 오날 장수 (onal_winter.webp, onal_winter_2.webp, onal_winter_3.webp …)
+const ONAL_COUNT: Record<string, number> = { spring: 2, summer: 2, autumn: 2, winter: 3, dongji: 2 };
 
 export interface Jeolgi extends JeolgiText {
   idx: number; // 0=입춘 … 23=대한
@@ -71,7 +73,8 @@ export function jeolgiOn(date: Date): Jeolgi | null {
   const near = dayNum(today) - dayNum(cur.ymd) <= NEAR_DAYS ? cur : null;
   const e = near ?? cur;
   const art = (near && SPECIAL[e.idx]) || SEASON[Math.floor(e.idx / 6)];
-  return { ...JEOLGI[e.idx], idx: e.idx, start: fmt(e.ymd), show: !!near, art, bg: `/images/season/bg_${art}.webp`, onal: `/images/season/onal_${art}.webp` };
+  const v = dayNum(today) % (ONAL_COUNT[art] ?? 1); // 오날 그림이 여러 장이면 하루씩 돌아가며
+  return { ...JEOLGI[e.idx], idx: e.idx, start: fmt(e.ymd), show: !!near, art, bg: `/images/season/bg_${art}.webp`, onal: `/images/season/onal_${art}${v ? `_${v + 1}` : ""}.webp` };
 }
 
 /** 미리보기용: 올해 그 절기 시작일 (예: "동지") */
