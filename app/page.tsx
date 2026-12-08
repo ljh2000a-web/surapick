@@ -141,7 +141,8 @@ function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile:
             <div className="relative rounded-[20px] bg-[#FFFBF3]/95 border border-[#E3D3B8] px-3.5 pt-4 pb-3 text-left shadow-[0_6px_16px_-8px_rgba(110,70,30,0.35)]">
               {/* 오날 쪽(오른쪽)을 가리키는 꼬리 */}
               <span aria-hidden className="absolute -right-[7px] top-7 size-3.5 rotate-45 bg-[#FFFBF3] border-t border-r border-[#E3D3B8]" />
-              <p className="font-serif text-[14px] leading-[1.5] text-foreground break-keep">{jeolgi.greeting}</p>
+              <p className="font-serif text-[14px] font-bold text-primary break-keep">{jeolgi.dday < 0 ? `내일은 ${jeolgi.name}이옵니다` : jeolgi.dday > 0 ? `어제는 ${jeolgi.name}이었사옵니다` : `오늘은 ${jeolgi.name}이옵니다`}</p>
+              <p className="mt-1 font-serif text-[14px] leading-[1.5] text-foreground break-keep">{jeolgi.greeting}</p>
               <div className="mt-2.5 pt-2 border-t border-dashed border-[#E3D3B8]">
                 <p className="text-[11px] font-bold text-accent">제철 수라</p>
                 <div className="mt-1 flex flex-wrap gap-1">

@@ -51,7 +51,8 @@ const ONAL_COUNT: Record<string, number> = { spring: 2, summer: 2, autumn: 2, wi
 export interface Jeolgi extends JeolgiText {
   idx: number; // 0=입춘 … 23=대한
   start: string; // 이 절기 시작일 YYYY-MM-DD
-  show: boolean; // 절기 시작일 앞뒤 2일 안 — 이때만 절기 이름·인사말·특별판 그림을 보인다
+  show: boolean; // 절기 시작일 앞뒤 1일 — 이때만 절기 이름·인사말·특별판 그림을 보인다
+  dday: number; // 오늘 - 시작일: -1 내일, 0 오늘, 1 어제 (show 일 때만 뜻이 있음)
   art: string; // 그림 키 (spring·…·dongji)
   bg: string;
   onal: string;
@@ -60,21 +61,22 @@ export interface Jeolgi extends JeolgiText {
 const ymdOf = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 const fmt = (n: number) => `${Math.floor(n / 10000)}-${String(Math.floor(n / 100) % 100).padStart(2, "0")}-${String(n % 100).padStart(2, "0")}`;
 
-const NEAR_DAYS = 2;
+const NEAR_DAYS = 1; // 절기 시작일 앞뒤 1일
 const dayNum = (ymd: number) => Date.UTC(Math.floor(ymd / 10000), (Math.floor(ymd / 100) % 100) - 1, ymd % 100) / 86400000;
 
-/** 그 날짜의 절기. 시작일 당일부터 2일 뒤까지 show=true(미리 띄우지 않음), 아니면 계절 그림만. 표 범위 밖이면 null */
+/** 그 날짜의 절기. 시작일 앞뒤 1일이면 show=true(내일·오늘·어제), 아니면 계절 그림만. 표 범위 밖이면 null */
 export function jeolgiOn(date: Date): Jeolgi | null {
   const today = ymdOf(date);
   let i = -1;
   while (i + 1 < TABLE.length && TABLE[i + 1].ymd <= today) i++;
   if (i < 0 || today >= 20410101) return null;
   const cur = TABLE[i];
-  const near = dayNum(today) - dayNum(cur.ymd) <= NEAR_DAYS ? cur : null;
+  const next = TABLE[i + 1];
+  const near = dayNum(today) - dayNum(cur.ymd) <= NEAR_DAYS ? cur : next && dayNum(next.ymd) - dayNum(today) <= NEAR_DAYS ? next : null;
   const e = near ?? cur;
   const art = (near && SPECIAL[e.idx]) || SEASON[Math.floor(e.idx / 6)];
   const v = dayNum(today) % (ONAL_COUNT[art] ?? 1); // 오날 그림이 여러 장이면 하루씩 돌아가며
-  return { ...JEOLGI[e.idx], idx: e.idx, start: fmt(e.ymd), show: !!near, art, bg: `/images/season/bg_${art}.webp`, onal: `/images/season/onal_${art}${v ? `_${v + 1}` : ""}.webp` };
+  return { ...JEOLGI[e.idx], idx: e.idx, start: fmt(e.ymd), show: !!near, dday: dayNum(today) - dayNum(e.ymd), art, bg: `/images/season/bg_${art}.webp`, onal: `/images/season/onal_${art}${v ? `_${v + 1}` : ""}.webp` };
 }
 
 /** 미리보기용: 올해 그 절기 시작일 (예: "동지") */
