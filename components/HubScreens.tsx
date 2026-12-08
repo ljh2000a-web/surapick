@@ -1,14 +1,15 @@
 "use client";
 
 // 하단 탭과 그 안의 화면들 — 마이 · 추천 기록 · 즐겨찾기 · 음식 사주풀이(오행 도감)
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { House, Soup, CalendarDays, User, Star, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FOOD_DATA } from "@/lib/saju/foods";
 import { OHANG_TRAITS } from "@/lib/saju/comments";
 import { openKakaoMapSearch, openNaverMapSearch } from "@/lib/deeplinks";
 import { OHANG_HEX, OHANG_HANJA, OHANG_LABEL, OHANG_ORDER, type OhangKey } from "@/lib/ohang-ui";
-import { isFav, toggleFav, type FavItem, type HistoryItem, type Profile } from "@/lib/storage";
+import { isFav, loadAvoid, saveAvoid, toggleFav, type FavItem, type HistoryItem, type Profile } from "@/lib/storage";
+import { AVOID_CATS, type Avoid } from "@/lib/saju/avoid";
 
 export type Tab = "home" | "menu" | "saju" | "my";
 
@@ -247,6 +248,8 @@ export function MyScreen({
         <Empty title="저장된 정보가 없사옵니다" sub="한 번 넣어 두면 다음부터는 바로 점지받을 수 있사옵니다." action={<Button onClick={onEdit} className="h-12 px-6 rounded-full">내 정보 넣기</Button>} />
       )}
 
+      <AvoidSection />
+
       <section className="rounded-3xl bg-card divide-y divide-border">
         <button type="button" onClick={onToggleVoice} aria-pressed={voiceOn} className="w-full flex items-center justify-between px-5 py-4 text-left">
           <span className="text-[15px] text-foreground">오날 목소리</span>
@@ -258,5 +261,40 @@ export function MyScreen({
         </div>
       </section>
     </div>
+  );
+}
+
+/** 마이 — 못 먹는 음식. 고르면 바로 기기에 저장되고, 다음 추천부터 빠진다 */
+function AvoidSection() {
+  const [a, setA] = useState<Avoid>({ cats: [], words: [] });
+  const [text, setText] = useState("");
+  useEffect(() => { const v = loadAvoid(); setA(v); setText(v.words.join(", ")); }, []);
+  const update = (f: (prev: Avoid) => Avoid) => setA((prev) => { const next = f(prev); saveAvoid(next); return next; });
+  const toggle = (k: string) => update((p) => ({ ...p, cats: p.cats.includes(k) ? p.cats.filter((c) => c !== k) : [...p.cats, k] }));
+  return (
+    <section className="rounded-3xl bg-card p-5">
+      <p className="text-[13px] text-accent font-bold">못 먹는 음식</p>
+      <p className="text-[13px] text-muted-foreground mt-1 break-keep">고른 것은 메뉴·디저트 추천에서 빼 드리옵니다.</p>
+      <div className="flex flex-wrap gap-1.5 mt-3">
+        {AVOID_CATS.map((c) => {
+          const on = a.cats.includes(c.key);
+          return (
+            <button key={c.key} type="button" aria-pressed={on} onClick={() => toggle(c.key)} className={`rounded-full border px-3 py-1.5 text-[13px] font-bold transition-colors ${on ? "bg-primary text-primary-foreground border-primary" : "bg-background text-foreground border-border"}`}>
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
+      <label className="block mt-3 text-[13px] text-muted-foreground" htmlFor="avoid-words">그 밖에 (쉼표로 나눠 적기, 예: 오이, 가지)</label>
+      <input
+        id="avoid-words"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => update((p) => ({ ...p, words: text.split(/[,，、]/).map((w) => w.trim()).filter(Boolean) }))}
+        className="mt-1 w-full h-11 rounded-xl border border-border bg-background px-3 text-[15px]"
+        placeholder="음식 이름에 이 말이 들어가면 빼옵니다"
+      />
+      <p className="text-[12px] text-muted-foreground mt-2 break-keep">음식 이름으로만 거르옵니다. 국물·소스에 숨은 재료까지는 모르니, 알레르기가 심하시면 드시기 전에 꼭 확인하시옵소서.</p>
+    </section>
   );
 }

@@ -1,4 +1,5 @@
 import { analyze, SajuInputError, type BirthInput } from "@/lib/saju/engine";
+import { cleanAvoid, isAvoided } from "@/lib/saju/avoid";
 import { buildComment, OHANG_DATA } from "@/lib/saju/comments";
 import { pickDessert, recommend } from "@/lib/saju/recommend";
 import { activeFactors } from "@/lib/saju/scoring";
@@ -59,6 +60,10 @@ export async function POST(request: Request) {
     }
   }
 
+  // 못 먹는 음식 (알레르기·식성) — 후보에서 아예 뺀다
+  const avoidIn = cleanAvoid(body.avoid);
+  const avoid = (n: string) => isAvoided(n, avoidIn);
+
   // 시간대 요소는 사용자 기기의 현재 시각으로 본다 (서버는 UTC). 값이 없거나 이상하면 한국 시각
   const nowHour = Number.isInteger(body.nowHour) && (body.nowHour as number) >= 0 && (body.nowHour as number) <= 23
     ? (body.nowHour as number)
@@ -86,12 +91,14 @@ export async function POST(request: Request) {
         recentFoods,
         preferences,
         localFoods,
+        avoid,
       },
       a.seed,
       12,
     );
     const candidates = hasLoc ? await nearbyOnly(ranked, lat, lon) : ranked.slice(0, 3);
     const selectedFood = candidates[0];
+    if (!selectedFood) return Response.json({ success: false, error: "못 드시는 음식을 빼고 나니 고를 수라가 없사옵니다. 마이에서 조금 줄여 주시오." }, { status: 422 });
     const ohangInfo = OHANG_DATA[a.lacking];
     // 후보마다 한마디 — 2·3번째 음식을 골라도 그 음식·지역에 맞는 말이 나오게
     const comments = candidates.map((cand, k) =>
@@ -137,7 +144,7 @@ export async function POST(request: Request) {
         ohangEmoji: ohangInfo.emoji,
         selectedFood: { name: selectedFood.name, image: selectedFood.image },
         candidates,
-        dessert: pickDessert({ lacking: a.lacking, weather: weatherType, hour: nowHour, month: kstMonth, recentFoods, preferences }, a.seed),
+        dessert: pickDessert({ lacking: a.lacking, weather: weatherType, hour: nowHour, month: kstMonth, recentFoods, preferences, avoid }, a.seed),
         // 이번 추천에 실제로 쓰인 요소와 비중 (요소를 늘리면 여기 자동 반영)
         factors: activeFactors(),
         weather,

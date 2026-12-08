@@ -36,6 +36,8 @@ export interface ScoringContext {
   recentFoods: string[];
   /** 지금 있는 지역의 명물 음식 이름 (위치를 모르면 빈 배열) */
   localFoods?: string[];
+  /** 못 먹는 음식이면 true — 후보에서 아예 뺀다 (lib/saju/avoid.ts) */
+  avoid?: (name: string) => boolean;
   /** 좋아요/싫어요 (음식명 → 좋아요 0.5, 싫어요 -1) */
   preferences?: Record<string, number>;
   /** 2단계: 실제 선택 이력에서 추출한 성향 (태그 → -1~1) */

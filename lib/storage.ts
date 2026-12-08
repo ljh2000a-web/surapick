@@ -2,6 +2,7 @@
 // shortcut: localStorage 라 기기를 바꾸면 사라짐, 회원 기능이 생기면 서버 저장으로 옮긴다.
 
 import { OHANG_ORDER, type OhangKey as Ohang } from "./ohang-ui";
+import { cleanAvoid, type Avoid } from "./saju/avoid";
 
 export interface Profile {
   name: string;
@@ -28,7 +29,7 @@ export interface FavItem {
   ohang: Ohang;
 }
 
-const K = { profile: "surapick.profile", history: "surapick.history", favs: "surapick.favs", recent: "surapick.recent", prefs: "surapick.prefs" };
+const K = { profile: "surapick.profile", history: "surapick.history", favs: "surapick.favs", recent: "surapick.recent", prefs: "surapick.prefs", avoid: "surapick.avoid" };
 const RECENT_MAX = 20;
 const HISTORY_MAX = 50;
 
@@ -113,3 +114,7 @@ export function togglePref(food: string, v: Pref): Pref | 0 {
   write(K.prefs, prefs);
   return next;
 }
+
+/** 못 먹는 음식 (알레르기·식성 분류 + 직접 적은 단어). 추천 요청에 같이 보낸다 */
+export function loadAvoid(): Avoid { return cleanAvoid(read<unknown>(K.avoid, null)); }
+export function saveAvoid(a: Avoid) { write(K.avoid, cleanAvoid(a)); }

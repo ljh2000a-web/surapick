@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import html2canvas from "html2canvas";
-import NearbyPlaces from "@/components/NearbyPlaces";
+import NearbyPlaces, { NearbyTop3 } from "@/components/NearbyPlaces";
 import AdBanner from "@/components/AdBanner";
 import { House, ChevronLeft, ChevronRight, Soup, CalendarDays, ScrollText, Star, Clock, UtensilsCrossed, MessageSquareText, ThumbsUp, ThumbsDown } from "lucide-react";
 import CafeteriaScreen from "@/components/Cafeteria";
 import FeedbackScreen from "@/components/Feedback";
 import { jeolgiOn, jeolgiStartThisYear, type Jeolgi } from "@/lib/season";
 import { TabBar, DexScreen, FavScreen, HistoryScreen, MyScreen, type Tab } from "@/components/HubScreens";
-import { addHistory, clearHistory, clearProfile, loadFavs, loadHistory, loadPrefs, loadProfile, pushRecent, readRecent, saveProfile, togglePref, type FavItem, type HistoryItem, type Pref, type Profile } from "@/lib/storage";
+import { addHistory, clearHistory, clearProfile, loadAvoid, loadFavs, loadHistory, loadPrefs, loadProfile, pushRecent, readRecent, saveProfile, togglePref, type FavItem, type HistoryItem, type Pref, type Profile } from "@/lib/storage";
 import { OHANG_HEX, OHANG_HANJA, OHANG_LABEL, OHANG_ORDER, type OhangKey } from "@/lib/ohang-ui";
 import { FortunePick, FortuneView } from "@/components/Fortune";
 import { computeFortunes, type FortuneKey } from "@/lib/saju/fortune";
@@ -902,6 +902,7 @@ function ResultScreen({
       </div>
 
       <PrefButtons food={food.name} />
+      <NearbyTop3 food={food.name} location={location} onRequestLocation={onRequestLocation} />
 
       {/* 다른 후보 — 썸네일로 바로 고른다 */}
       {candidates.length > 1 && (
@@ -1158,6 +1159,7 @@ export default function SuraPick() {
           weather: currentWeather,
           recent: readRecent(),
           prefs: loadPrefs(),
+          avoid: loadAvoid(),
           nowHour: new Date().getHours(),
           // 지역 명물용 — 동네 수준(소수 둘째 자리, 약 1km)으로만 보낸다
           loc: loc ? { lat: Math.round(loc.lat * 100) / 100, lon: Math.round(loc.lon * 100) / 100 } : null,

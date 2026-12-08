@@ -16,13 +16,15 @@ export function recommend(ctx: ScoringContext, seed: number, count = 3): Candida
   const rnd = seededRandom(seed);
   // 사주(오행)가 먼저: 지역 전용 음식은 오늘 채울 오행 것 중, 그 지역에 있을 때만 한 개만 풀에 더한다.
   // 자주 나오지 않게 지역 가점은 주지 않는다(이미 그 지역에서만 나오므로).
-  const inSeason = (f: FoodItem) => !f.months || f.months.includes(ctx.month); // 제철이 아니면 뺀다
+  const inSeason = (f: FoodItem) => (!f.months || f.months.includes(ctx.month)) && !ctx.avoid?.(f.name); // 제철이 아니거나 못 먹는 음식은 뺀다
   const local = REGIONAL_FOOD_DATA[ctx.lacking].filter((f) => inSeason(f) && ctx.localFoods?.includes(f.name));
   const extra = local.length ? [local[Math.floor(rnd() * local.length)]] : [];
   const pool = [
     ...FOOD_DATA[ctx.lacking].filter(inSeason).map((f) => ({ f, s: scoreFood(f, ctx) })),
     ...extra.map((f) => ({ f, s: scoreFood(f, { ...ctx, localFoods: [] }) })),
   ];
+  // 못 먹는 것을 빼고 나니 오늘 오행 음식이 없으면, 다른 오행 음식이라도 올린다 (빈 결과보다 낫다)
+  if (!pool.length) for (const k of Object.keys(FOOD_DATA) as Ohang[]) pool.push(...FOOD_DATA[k].filter(inSeason).map((f) => ({ f, s: scoreFood(f, ctx) })));
   const out: Candidate[] = [];
   while (out.length < count && pool.length) {
     const total = pool.reduce((sum, p) => sum + p.s.weight, 0);
@@ -42,7 +44,7 @@ export function recommend(ctx: ScoringContext, seed: number, count = 3): Candida
 export function pickDessert(ctx: ScoringContext, seed: number): Candidate | null {
   const rnd = seededRandom(seed ^ 0x5eed); // 밥 추천과 다른 순서
   const pool = DESSERT_DATA[ctx.lacking]
-    .filter((f) => !f.months || f.months.includes(ctx.month))
+    .filter((f) => (!f.months || f.months.includes(ctx.month)) && !ctx.avoid?.(f.name))
     .map((f) => ({ f, w: scoreFood(f, { ...ctx, localFoods: [] }).weight }));
   let r = rnd() * pool.reduce((sum, p) => sum + p.w, 0);
   const hit = pool.find((p) => (r -= p.w) <= 0) ?? pool[pool.length - 1];

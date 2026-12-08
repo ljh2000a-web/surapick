@@ -9,6 +9,61 @@ import type { Place } from "@/app/api/places/route";
 const PlacesMap = dynamic(() => import("./PlacesMap"), { ssr: false, loading: () => <div className="h-56 rounded-xl bg-muted animate-pulse" /> });
 
 type Loc = { lat: number; lon: number };
+type PlacesRes = { success: boolean; configured?: boolean; places?: Place[] };
+
+// 같은 음식·위치는 한 번만 묻는다 — 위쪽 '가까운 3곳' 카드와 아래 지도가 같은 결과를 나눠 쓴다
+const cache = new Map<string, Promise<PlacesRes>>();
+function loadPlaces(food: string, loc: Loc): Promise<PlacesRes> {
+  const url = `/api/places?q=${encodeURIComponent(food)}&lat=${loc.lat}&lon=${loc.lon}`;
+  if (!cache.has(url)) cache.set(url, fetch(url).then((r) => r.json()).catch((e) => { cache.delete(url); throw e; }));
+  return cache.get(url)!;
+}
+
+/** 결과 카드 바로 아래 — 가까운 집 3곳만 짧게. 누르면 카카오맵, '지도로 보기'는 아래 전체 목록으로 */
+export function NearbyTop3({ food, location, onRequestLocation }: { food: string; location: Loc | null; onRequestLocation: () => void }) {
+  const [res, setRes] = useState<{ key: string; places: Place[] | null } | null>(null);
+  const key = location ? `${food}|${location.lat}|${location.lon}` : "";
+  useEffect(() => {
+    if (!location) return;
+    let alive = true;
+    loadPlaces(food, location)
+      .then((j) => alive && setRes({ key, places: j.success && j.configured !== false ? (j.places ?? []) : null }))
+      .catch(() => alive && setRes({ key, places: null }));
+    return () => { alive = false; };
+  }, [food, location, key]);
+
+  if (!location) {
+    return (
+      <button type="button" onClick={onRequestLocation} className="mt-3 w-full rounded-2xl bg-card border border-border px-4 py-3 text-left text-[14px] font-bold text-foreground hover:border-primary/40 transition-colors">
+        📍 내 주변 {food} 집 바로 찾기 <span className="float-right text-accent">›</span>
+      </button>
+    );
+  }
+  const places = res?.key === key ? res.places : undefined;
+  if (places === null) return null; // 검색 실패·키 없음 — 아래 큰 칸이 앱 버튼을 보여 준다
+  return (
+    <section className="mt-3 rounded-2xl bg-card border border-border p-3.5">
+      <div className="flex items-baseline justify-between mb-1.5">
+        <h3 className="font-serif font-bold text-foreground text-[15px]">가까운 {food} 집</h3>
+        <button type="button" onClick={() => document.getElementById("nearby-full")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="text-[13px] text-accent font-bold">지도로 보기 ↓</button>
+      </div>
+      {places === undefined && <div className="h-[88px] rounded-xl bg-muted animate-pulse" />}
+      {places?.length === 0 && <p className="text-[13px] text-muted-foreground py-1">2km 안에는 {food} 집이 보이지 않사옵니다. 아래 배달 앱으로 찾아보시오.</p>}
+      {!!places?.length && (
+        <ul className="divide-y divide-border">
+          {places.slice(0, 3).map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => openKakaoMapPlace(p.url)} className="w-full flex items-center justify-between gap-2 py-2 text-left">
+                <span className="min-w-0 truncate text-[14px] font-medium text-foreground">{p.name}</span>
+                <span className="text-[13px] text-accent font-bold whitespace-nowrap">{p.distance >= 1000 ? `${(p.distance / 1000).toFixed(1)}km` : `${p.distance}m`} ›</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 export default function NearbyPlaces({ food, location, onRequestLocation }: { food: string; location: Loc | null; onRequestLocation: () => void }) {
   const [state, setState] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -21,8 +76,7 @@ export default function NearbyPlaces({ food, location, onRequestLocation }: { fo
     if (!location) { setState("idle"); return; }
     let alive = true;
     setState("loading");
-    fetch(`/api/places?q=${encodeURIComponent(food)}&lat=${location.lat}&lon=${location.lon}`)
-      .then((r) => r.json())
+    loadPlaces(food, location)
       .then((j) => {
         if (!alive) return;
         if (!j.success) { setState("error"); return; }
@@ -42,7 +96,7 @@ export default function NearbyPlaces({ food, location, onRequestLocation }: { fo
   };
 
   return (
-    <section className="mt-4 rounded-3xl bg-card p-4 space-y-3">
+    <section id="nearby-full" className="mt-4 rounded-3xl bg-card p-4 space-y-3 scroll-mt-4">
       <div className="flex items-baseline justify-between">
         <h3 className="font-serif font-bold text-foreground">주변 {food} 집</h3>
         {location && state === "ready" && configured && (
