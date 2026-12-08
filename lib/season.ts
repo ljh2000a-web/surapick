@@ -45,8 +45,8 @@ const TABLE = "250105:22 250120:23 250203:0 250218:1 250305:2 250320:3 250404:4 
 // 특별판 그림이 있는 절기, 나머지는 계절 그림
 const SPECIAL: Record<number, string> = { 0: "ipchun", 9: "haji", 15: "chubun", 21: "dongji" };
 const SEASON = ["spring", "summer", "autumn", "winter"];
-// 그림별 오날 장수 (onal_winter.webp, onal_winter_2.webp, onal_winter_3.webp …)
-const ONAL_COUNT: Record<string, number> = { spring: 2, summer: 2, autumn: 2, winter: 3, dongji: 2 };
+// 그림별 오날 장수 (onal_winter.webp, onal_winter_2.webp …)
+const ONAL_COUNT: Record<string, number> = { spring: 2, summer: 2, autumn: 2, winter: 2, dongji: 2 };
 
 export interface Jeolgi extends JeolgiText {
   idx: number; // 0=입춘 … 23=대한

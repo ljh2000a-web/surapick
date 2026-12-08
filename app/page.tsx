@@ -89,6 +89,15 @@ function getWeather(): { type: WeatherType; temp: number; desc: string } {
   }
 }
 
+// 오날을 누른 횟수(2초 안)에 따라 기분이 바뀐다: 1~2번 신남 → 3번 부끄럼 → 4번 당황 → 5번 어지럼(빙글)
+type OnalMood = "happy" | "shy" | "fluster" | "dizzy";
+const ONAL_MOOD: Record<OnalMood, { fx: string; lines: string[] }> = {
+  happy: { fx: "♪", lines: ["부르셨사옵니까, 나리?", "소인 오날, 대령이오!", "배고프시옵니까? 바로 골라 드리리다!", "꼬르륵… 아, 소인 배에서 난 소리이옵니다.", "오늘도 맛난 수라 드시옵소서~", "수라간은 오늘도 눈코 뜰 새 없사옵니다!"] },
+  shy: { fx: "♥", lines: ["히히, 간지럽사옵니다!", "부, 부끄럽사옵니다…", "나리, 그리 보시면 얼굴 빨개지옵니다!"] },
+  fluster: { fx: "💦", lines: ["그, 그만 하시옵소서!", "살살 만지시옵소서, 비녀 떨어지옵니다!", "나리, 소인 일하러 가야 하옵니다!"] },
+  dizzy: { fx: "✦", lines: ["아이고, 어지럽사옵니다~", "하늘이 빙글빙글 도옵니다…"] },
+};
+
 function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile: Profile | null; jeolgi: Jeolgi | null | undefined; onStart: (mode: Mode) => void; onTile: (t: "saju" | "dex" | "fav" | "history" | "cafeteria" | "feedback") => void; onEditInfo: () => void }) {
   const tiles: ["saju" | "dex" | "fav" | "history", string, typeof Star][] = [
     ["saju", "나의 사주", CalendarDays],
@@ -103,6 +112,26 @@ function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile:
     sessionStorage.setItem("surapick:visited", "1");
     fetch("/api/visits", { method: first ? "POST" : "GET" }).then((r) => r.json()).then((d) => setVisits(d.count ?? null)).catch(() => {});
   }, []);
+  // 오날을 누르면 통 튀고 한마디 — 빨리 여러 번 누를수록 기분이 바뀌고, 5번이면 빙글 돈다
+  const [poke, setPoke] = React.useState<{ n: number; line: string; mood: OnalMood }>({ n: 0, line: "", mood: "happy" });
+  const taps = React.useRef<number[]>([]);
+  const hideTimer = React.useRef<number>(0);
+  const pokeOnal = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 2000), now];
+    const c = taps.current.length;
+    const mood: OnalMood = c >= 5 ? "dizzy" : c === 4 ? "fluster" : c === 3 ? "shy" : "happy";
+    if (mood === "dizzy") taps.current = [];
+    setPoke((p) => {
+      const lines = ONAL_MOOD[mood].lines;
+      let line = lines[Math.floor(Math.random() * lines.length)];
+      if (line === p.line) line = lines[(lines.indexOf(line) + 1) % lines.length];
+      return { n: p.n + 1, line, mood };
+    });
+    window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => setPoke((p) => ({ ...p, line: "" })), 2400);
+  };
+  React.useEffect(() => () => window.clearTimeout(hideTimer.current), []);
   return (
     <div className="relative w-full flex flex-col items-center text-center animate-in fade-in duration-500">
       {/* 매듭 장식 */}
@@ -132,7 +161,24 @@ function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile:
         {/* 절기를 알기 전(첫 화면 그리는 순간)엔 비워 둬서 기본 오날이 번쩍였다 바뀌지 않게 */}
         {jeolgi !== undefined && (
           <div className={`absolute bottom-5 h-[300px] animate-bob ${jeolgi?.show ? "right-0 w-[min(170px,48%)]" : `left-1/2 -translate-x-1/2 ${jeolgi ? "w-[170px]" : "w-[124px]"}`}`}>
-            <Image src={jeolgi?.onal ?? "/images/nain.webp"} alt={jeolgi?.show ? `${jeolgi.name}을 맞은 수라간 나인 오날` : "수라간 나인 오날"} fill sizes="170px" className="object-contain object-bottom animate-in fade-in duration-500" priority />
+            <button type="button" onClick={pokeOnal} aria-label="오날 쓰다듬기" className="absolute inset-0 cursor-pointer [-webkit-tap-highlight-color:transparent]">
+              {/* 다시 그리면 그림이 깜빡이니, 이름만 다른 같은 애니메이션을 번갈아 걸어 다시 재생한다 */}
+              <span className={`absolute inset-0 origin-bottom ${poke.n ? `animate-onal-${poke.mood === "dizzy" ? "spin" : "poke"}${poke.n % 2}` : ""}`}>
+                <Image src={jeolgi?.onal ?? "/images/nain.webp"} alt={jeolgi?.show ? `${jeolgi.name}을 맞은 수라간 나인 오날` : "수라간 나인 오날"} fill sizes="170px" className="object-contain object-bottom animate-in fade-in duration-500" priority />
+              </span>
+            </button>
+            {poke.line && (
+              <span key={`fx${poke.n}`} aria-hidden className="pointer-events-none absolute top-16 inset-x-0 z-10">
+                {[[18, 0], [72, 120], [44, 240]].map(([x, d]) => (
+                  <span key={x} className={`absolute animate-onal-fx text-[22px] ${poke.mood === "shy" ? "text-[#E0607E]" : poke.mood === "dizzy" ? "text-[#E3B23C]" : "text-primary"}`} style={{ left: `${x}%`, animationDelay: `${d}ms` }}>{ONAL_MOOD[poke.mood].fx}</span>
+                ))}
+              </span>
+            )}
+            {poke.line && (
+              <p key={`l${poke.n}`} role="status" className="pointer-events-none absolute top-6 left-1/2 -translate-x-1/2 z-20 w-max max-w-[180px] rounded-2xl bg-[#FFFBF3] border border-[#E3D3B8] px-3 py-1.5 font-serif text-[13px] leading-snug text-foreground shadow-md break-keep animate-in fade-in zoom-in-90 duration-200">
+                {poke.line}
+              </p>
+            )}
           </div>
         )}
         {jeolgi?.show && (

@@ -81,4 +81,16 @@
 
 @keyframes sura-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 .animate-bob { animation: sura-bob 2.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .animate-bob { animation: none; } }
+/* 오날 누르면: 찌그러졌다 통 튀고 착지 / 연타하면 빙글. 0·1 은 같은 동작(다시 재생용) */
+@keyframes onal-poke0 { 0% { transform: scale(1, 1) } 15% { transform: scale(1.08, 0.9) } 45% { transform: translateY(-22px) scale(0.95, 1.06) rotate(-3deg) } 70% { transform: translateY(0) scale(1.04, 0.96) rotate(2deg) } 85% { transform: scale(0.99, 1.01) } 100% { transform: scale(1, 1) } }
+@keyframes onal-poke1 { 0% { transform: scale(1, 1) } 15% { transform: scale(1.08, 0.9) } 45% { transform: translateY(-22px) scale(0.95, 1.06) rotate(-3deg) } 70% { transform: translateY(0) scale(1.04, 0.96) rotate(2deg) } 85% { transform: scale(0.99, 1.01) } 100% { transform: scale(1, 1) } }
+@keyframes onal-spin0 { 0% { transform: rotate(0) } 60% { transform: translateY(-16px) rotate(360deg) } 80% { transform: rotate(355deg) } 100% { transform: rotate(360deg) } }
+@keyframes onal-spin1 { 0% { transform: rotate(0) } 60% { transform: translateY(-16px) rotate(360deg) } 80% { transform: rotate(355deg) } 100% { transform: rotate(360deg) } }
+.animate-onal-poke0 { animation: onal-poke0 0.55s cubic-bezier(.3,.7,.4,1); }
+.animate-onal-poke1 { animation: onal-poke1 0.55s cubic-bezier(.3,.7,.4,1); }
+.animate-onal-spin0 { animation: onal-spin0 0.8s ease-in-out; }
+.animate-onal-spin1 { animation: onal-spin1 0.8s ease-in-out; }
+/* 오날 기분 효과(♪ ♥ 💦 ✦): 머리 위로 떠오르며 사라짐 */
+@keyframes onal-fx { 0% { opacity: 0; transform: translateY(8px) scale(0.6) } 20% { opacity: 1; transform: translateY(0) scale(1.1) } 100% { opacity: 0; transform: translateY(-46px) scale(0.9) rotate(12deg) } }
+.animate-onal-fx { opacity: 0; animation: onal-fx 1.3s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .animate-bob, [class*="animate-onal-"] { animation: none; } }
