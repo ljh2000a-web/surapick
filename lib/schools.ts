@@ -17,7 +17,7 @@ const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const R_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const REG = "surapick:schools"; // 해시: 이름키 → { name, url, at }
 
-async function redis<T>(...cmd: (string | number)[]): Promise<T | null> {
+export async function redis<T>(...cmd: (string | number)[]): Promise<T | null> {
   if (!R_URL || !R_TOKEN) return null;
   try {
     const r = await fetch(R_URL, { method: "POST", headers: { Authorization: `Bearer ${R_TOKEN}` }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(3000), cache: "no-store" });

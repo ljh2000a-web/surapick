@@ -96,6 +96,13 @@ function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile:
     ["fav", "즐겨찾기", Star],
     ["history", "추천 기록", Clock],
   ];
+  const [visits, setVisits] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    // 한 번 연 창(세션)당 한 번만 센다 — 홈으로 돌아올 때마다 오르지 않게
+    const first = !sessionStorage.getItem("surapick:visited");
+    sessionStorage.setItem("surapick:visited", "1");
+    fetch("/api/visits", { method: first ? "POST" : "GET" }).then((r) => r.json()).then((d) => setVisits(d.count ?? null)).catch(() => {});
+  }, []);
   return (
     <div className="relative w-full flex flex-col items-center text-center animate-in fade-in duration-500">
       {/* 매듭 장식 */}
@@ -184,6 +191,7 @@ function HomeScreen({ profile, jeolgi, onStart, onTile, onEditInfo }: { profile:
       <button type="button" onClick={() => onTile("feedback")} className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-bold text-muted-foreground hover:text-foreground transition-colors">
         <MessageSquareText className="size-4" aria-hidden /> 의견·오류 보내기
       </button>
+      {visits !== null && <p className="text-[12px] text-muted-foreground">지금까지 <b className="text-foreground">{visits.toLocaleString("ko-KR")}</b>번 수라간을 찾아 주셨사옵니다</p>}
 
       {/* 출처 표기 */}
       <div className="mt-6">

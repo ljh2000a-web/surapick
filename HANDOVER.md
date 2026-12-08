@@ -29,6 +29,16 @@ Node 20 이상. 패키지 매니저는 pnpm 기준이지만 npm으로도 동작�
 KAKAO_REST_API_KEY=여기에_REST_API_키
 ```
 
+그 밖의 키 (모두 선택, 운영은 Vercel `surapick` 프로젝트 → Settings → Environment Variables, 바꾸면 재배포):
+
+| 이름 | 쓰는 곳 |
+|---|---|
+| `GEMINI_API_KEY` | 학식 링크·사진 읽기 |
+| `NEIS_API_KEY` | 학식 나이스 초·중·고 (없으면 한 번에 5건) |
+| `KV_REST_API_URL`·`KV_REST_API_TOKEN` | 학식 공용 목록·그날 결과 저장, 홈 방문 횟수 (Storage → Upstash for Redis 연결 시 자동) |
+| `FEEDBACK_SHEET_URL` | 의견·오류 보내기 |
+| `NEXT_PUBLIC_ADSENSE_CLIENT`·`_SLOT` | 애드센스 광고 |
+
 ### 카카오 REST API 키 발급 (5분)
 
 1. https://developers.kakao.com 로그인 → 상단 「내 애플리케이션」
@@ -60,7 +70,7 @@ lib/
   storage.ts            기기 저장(내 정보·추천 기록·즐겨찾기·최근 메뉴·좋아요/싫어요)
   season.ts             24절기 표·인사말·제철 음식(표시용)
   saju/engine.ts        만세력 계산 · 오행 점수 · 오늘 일진 · 시드
-  saju/foods.ts         음식 131종 + 지역 전용 7종 + 디저트 15종 (오행 × 날씨·끼니·제철 달) — 음식 추가는 여기
+  saju/foods.ts         음식 130종 + 지역 전용 7종 + 디저트 15종 (오행 × 날씨·끼니·제철 달) — 음식 추가는 여기
   saju/regional.ts      지역 명물 표 (좌표→시·군·구, 추천 가점·한마디·지역 전용 음식)
   saju/comments.ts      오날의 한마디 (오행·날씨×음식 종류·시간대·지역 명물 문장 조합) — 문구 수정은 여기
   saju/scoring.ts       추천 요소·비중(WEIGHTS) — 추천 기준 조정은 여기 숫자만
@@ -71,7 +81,7 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 
 ### 자주 손댈 곳
 
-- **음식 추가·수정**: `lib/saju/foods.ts` 의 해당 오행 배열에 `{ name, image, weatherBonus }` 추가(필요하면 `meal`, 제철이면 `months: [11, 12, 1]`), 이미지는 `public/images/food/` 에 **WebP로** 넣기 (PNG면 `cwebp -q 82 원본.png -o 이름.webp`). 새 음식은 `lib/places/foodSearch.ts` 의 `OVERRIDES` 에도 검색 사양을 넣는다.
+- **음식 추가·수정**: `lib/saju/foods.ts` 의 해당 오행 배열에 `{ name, image, weatherBonus }` 추가(필요하면 `meal`, 제철이면 `months: [11, 12, 1]`), 이미지는 `public/images/food/` 에 **WebP로** 넣기 — 1024×768(4:3) 권장, 화질 78~82 정도(한 장 100~150KB). 화면은 모두 `object-cover` 라 정사각형이어도 된다. 안 쓰는 사진은 지운다(쓰는지 여부는 `foods.ts` 에서 파일 이름 검색). 새 음식은 `lib/places/foodSearch.ts` 의 `OVERRIDES` 에도 검색 사양을 넣는다.
   - `FOOD_DATA` 일반 음식 / `REGIONAL_FOOD_DATA` 지역 전용(그 지역에 있을 때만 하나 섞임, `regional.ts` 표에도 넣어야 함) / `DESSERT_DATA` 식후 디저트(종류 이름, 실제 검색어는 `OVERRIDES` 의 세 번째 값)
 - **해설 문구**: `lib/saju/comments.ts` 의 `OHANG_LINE`(오행별) · `PAIR`(날씨×음식 종류) · `WEATHER_ONLY` · `REGION_LINE` · `timeLine`. 음식 종류 판별은 `foodKind` 정규식
 - **오행 점수 가중치**: `lib/saju/engine.ts` 의 `scoreFromEightChar` (천간 1.0 / 지지 1.0 / 지장간 0.3 / 일간 +0.5), 오늘 일진 가산 0.7
@@ -85,7 +95,7 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 
 1. **구글 애드센스** — `NEXT_PUBLIC_ADSENSE_CLIENT`(ca-pub-…), `NEXT_PUBLIC_ADSENSE_SLOT` 둘 다 환경변수에 넣고 재배포. 사이트가 애드센스 승인을 받아야 실제 광고가 나오고, 승인 때 안내받는 `ads.txt` 는 `public/ads.txt` 로 넣는다.
 2. **직접 넣는 배너** — 이미지를 `public/ads/` 에 넣고(640×200 권장) `lib/ads.ts` 의 `HOUSE_ADS` 에 `{ image, href, alt }` 추가. 여러 개면 무작위로 하나.
-3. 둘 다 없으면 "광고 자리" 안내 칸.
+3. 둘 다 없으면 "이 자리에 광고를 실을 수 있사옵니다" 안내 칸 + 광고 문의 메일 링크(`components/AdBanner.tsx`, 현재 ljh3000a@naver.com).
 
 ### 오늘의 학식
 
@@ -97,10 +107,13 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
   - **그날 결과 저장**: 학교별·날짜별 결과를 이틀 동안 저장해, 같은 날 두 번째 사람부터는 AI·학교 페이지를 다시 부르지 않는다.
   - 저장소는 **Upstash Redis** — Vercel 프로젝트 → Storage → Upstash(Redis) 연결하면 `KV_REST_API_URL`·`KV_REST_API_TOKEN` 이 자동으로 들어온다(`UPSTASH_REDIS_REST_URL`·`_TOKEN` 이름도 읽음). 없으면 공유·저장만 빠지고 나머지는 그대로 된다. 키: 해시 `surapick:schools`, 결과 `surapick:meal:<학교id>:<날짜>`.
   - 잘못 등록된 학교는 Upstash 콘솔에서 `HDEL surapick:schools <이름키>` 로 지운다(이름키 = 공백 없앤 소문자 이름).
+  - 검색 한 번에 등록 링크는 15개까지(`findLinks`), 나이스와 합쳐 15개까지 보인다.
+  - **미리 등록해 둔 곳 (2026-12)**: 학교 12곳(한국전통문화대·부산대·고려대 3곳·인하대·경상국립대 2곳·전남대·군산대 생활관·영산대·한양대 H.AVENUE) · 회사 26곳(강남구청, 정부청사 구내식당 25곳 — 세종 12·서울 조식/중식·과천·대전 4·대구·광주·경남·제주·춘천·충남). 정부인천청사는 그때 메뉴가 안 읽혀 빠졌다.
 
 - 한국전통문화대학교 식단 페이지(`www.knuh.ac.kr/mep/ots/meal/…`)는 `lib/cafeteria.ts` 의 `parseKnuh` 가 표를 그대로 읽는다(AI 안 씀, 정확). 학교 홈페이지 구조가 바뀌면 여기를 고친다.
 - 그 밖의 링크·사진은 `app/api/cafeteria/route.ts` 가 Gemini 로 읽는다. `GEMINI_API_KEY` 필요. 모델이 붐비면 `gemini-flash-latest → gemini-3.5-flash-lite → gemini-flash-lite-latest` 순으로 넘어간다.
 - 외부 링크를 서버가 대신 여니 내부망 주소·http(s) 외 주소는 막고, 크기(1.5MB)·시간(8초) 제한이 있다.
+- **정부청사관리본부**(`gbmo.go.kr/chungsa/dv/dietView/…?gbd=CD002&rc=1030`) 식단은 주간 식단표가 이미지로만 올라와서, `route.ts` 의 `readGbmo` 가 그 식당의 최신 식단 이미지를 받아 Gemini 에 보낸다. `gbd` = 청사 코드(CD001 서울·CD002 세종…), `rc` = 식당 코드.
 - 다른 학교를 정확하게 지원하려면 `parseKnuh` 처럼 그 학교 전용 읽기를 추가한다.
 
 ### 점심·저녁 메뉴 구분
@@ -127,7 +140,7 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 
 ### 식후 디저트
 
-결과 화면 아래 디저트 1개(`pickDessert`). 부족한 오행의 디저트 3종 중 날씨·제철로 고른다. 「근처에서 찾기」는 카페(CE7)를 먼저 찾는다.
+결과 화면 아래 디저트 1개(`pickDessert`) — 카드 폭 전체의 4:3 큰 사진으로 보인다. 부족한 오행의 디저트 3종 중 날씨·제철로 고른다. 「근처에서 찾기」는 카페(CE7)를 먼저 찾는다.
 
 | 오행 | 디저트 |
 |---|---|
@@ -142,7 +155,8 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 ### 절기별 오날·배경
 
 `lib/season.ts` — 24절기 이름·한자·뜻·인사말·제철 음식(`JEOLGI`)과 2025~2040년 절기 시작일 표(`TABLE`). 홈 화면이 오늘 절기를 찾아 배경·오날 그림, 절기 표시, 말풍선을 바꾼다.
-- 그림: `public/images/season/bg_*.webp`, `onal_*.webp` — 계절 4종(spring·summer·autumn·winter) + 특별판 4종(ipchun·haji·chubun·dongji). 특별판은 입춘·하지·추분·동지 당일부터 다음 절기 전까지.
+- 그림: `public/images/season/bg_*.webp`, `onal_*.webp` — 계절 4종(spring·summer·autumn·winter) + 특별판 4종(ipchun·haji·chubun·dongji). 특별판은 입춘·하지·추분·동지 당일부터 2일 뒤까지(그 밖엔 계절 그림).
+- 오날 그림이 여러 장인 그림은 하루씩 돌아가며 나온다: `onal_winter.webp`, `onal_winter_2.webp`, `onal_winter_3.webp` … 장수는 `lib/season.ts` 의 `ONAL_COUNT`(지금 봄·여름·가을·동지 2장, 겨울 3장). 그림을 추가하면 파일을 `_숫자` 로 넣고 이 숫자를 올린다. 넣을 때는 투명 PNG 의 테두리를 잘라 높이 542px WebP 로.
 - 미리보기: 주소 뒤에 `?jeolgi=동지` 처럼 붙이면 그 절기로 보인다.
 - 인사말·제철 음식 수정은 `JEOLGI` 배열에서. 여기 제철 음식은 화면 표시용이라 `foods.ts` 에 없는 이름(팥죽 등)이어도 된다.
 - **2041년 전에 표를 늘릴 것** (lunar-javascript 로 생성). 표 밖 날짜는 기본 오날·배경으로 보인다.
@@ -201,6 +215,7 @@ public/images/          캐릭터 · 음식 이미지(WebP 1024px) · 배경 패
 | 1.3.0 | 2026-11-22 | UI/UX 전면 개편(한지·단청 팔레트, 캐릭터 오날, 송명·프리텐다드) · 하단 탭(홈·메뉴 추천·나의 사주·마이) · 운세 5종 · 음식 사주풀이 도감 · 즐겨찾기·추천 기록·내 정보 저장(기기 저장) · 로딩 광고 배너(애드센스/직접 배너) · 공유 미리보기 이미지 한글 글꼴·오류 수정 · 저장 이미지 글자 간격 보정 |
 | 1.3.1 | 2026-11-22 | 홈 화면 앱(PWA): 앱 이름·아이콘(오날)·전체 화면 실행 설정, v0 기본 아이콘 교체 |
 | 1.4.0 | 2026-12-04 | 오늘의 학식 · 절기별 오날·배경 · 점심/저녁 구분 · 의견·오류 보내기(구글 시트) · 메뉴 개편(131종) · 지역 명물·지역 전용 7종 · 제철 · 근처에 없는 음식 제외 · 좋아요/싫어요 · 오날의 한마디 개편 · 식후 디저트 추천 15종 + 근처 카페 검색 |
+| (1.4.0 이후, 버전 미반영) | 2026-12-07 | 학식 공용 검색(나이스 초·중·고 + 등록 링크, 학교/회사 탭, Upstash) · 정부청사 구내식당 식단(이미지) 읽기 · 대학 12곳·청사 등 회사 26곳 등록 · 절기 표시는 시작일부터 · 오날 계절 그림 추가(하루씩 돌아가며) · 디저트 큰 사진 · 광고 문의 메일 · 음식 사진 33장 교체·안 쓰는 사진 정리 · 미역국 제외(130종) · 홈 누적 방문 횟수 표시(`/api/visits`, Redis `surapick:visits` + 기준값 10,262, 창 하나당 1번) |
 
 ## 9. 문의
 
